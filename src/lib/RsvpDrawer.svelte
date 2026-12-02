@@ -1,11 +1,11 @@
 <script>
-  import { onDestroy, onMount } from 'svelte';
+  import { onDestroy } from 'svelte';
   import { fade, fly } from 'svelte/transition';
   import { cubicIn, cubicOut } from 'svelte/easing';
   import { dialogDuration } from './motion.js';
   import { dialogFocus } from './dialogFocus.js';
   import { savedUtm } from './utm.js';
-  import { CHECKOUT_DOWN, requestCheckout, fetchPass } from './rsvpApi.js';
+  import { CHECKOUT_DOWN } from './rsvpApi.js';
   import { SALES_MODE, NEXT_EVENT } from './sales.js';
 
   const salesOpen = SALES_MODE === 'open';
@@ -13,28 +13,21 @@
   export let isOpen = false;
   export let onClose = () => {};
 
-  // Base URL of the server handler (api/paystack). Host is an open decision:
-  // unset means checkout is unavailable and nothing is charged.
-  const API_BASE = (import.meta.env.VITE_PAY_API_BASE || '').replace(/\/$/, '');
+  // Paystack hosted payment page per tier (created in the Paystack dashboard, no secret key on the site).
+  // Unset means checkout is unavailable and nothing is charged.
+  const PAY_LINKS = {
+    standard: import.meta.env.VITE_PAYSTACK_LINK_STANDARD || '',
+    couple: import.meta.env.VITE_PAYSTACK_LINK_COUPLE || ''
+  };
 
   let step = 1;
   let selectedTierId = 'standard';
   let attendeeName = '';
   let attendeeEmail = '';
-  // The pass is shown only from the server's answer (/pay/verify). Never built here.
-  let confirmedPass = null;
-  let paying = false;
-  // Set when the drawer opens on a Paystack return URL (?reference= or ?trxref=).
-  let returnReference = null;
-  let verifying = false;
-  let verifyError = '';
   // Inline feedback, shown in the step that owns the action (no toasts).
   let nameError = false;
   let emailError = false;
   let checkoutError = '';
-  let copied = false;
-  let copiedTimer;
-  onDestroy(() => clearTimeout(copiedTimer));
 
   // Names and prices as confirmed by J03. The server's tiers table
   // (api/paystack/tiers.js) is what actually charges and must match these.
@@ -43,77 +36,32 @@
     { id: 'couple', name: 'Couple Ticket', price: '₦30,000' }
   ];
 
-  // Asks the server to start a payment; on success the visitor goes to Paystack.
-  async function startCheckout() {
+  // Sends the visitor to Paystack's hosted page for the chosen tier. Paystack takes the
+  // payment and emails the receipt. No pass is issued on the site (see README: door check).
+  function startCheckout() {
     nameError = !attendeeName.trim();
     emailError = !attendeeEmail.trim();
     checkoutError = '';
     if (nameError || emailError) return;
-    if (!API_BASE) {
+    const link = PAY_LINKS[selectedTierId];
+    if (!link) {
       checkoutError = CHECKOUT_DOWN;
       return;
     }
-
-    paying = true;
-    const out = await requestCheckout(API_BASE, {
-      tierId: selectedTierId,
-      name: attendeeName.trim(),
-      email: attendeeEmail.trim(),
-      utm: savedUtm()
-    });
-    paying = false;
-    if (out.error) checkoutError = out.error;
-    else window.location.assign(out.url);
-  }
-
-  // Paystack sends the visitor back with a reference. The pass appears only if
-  // /pay/verify says issued.
-  async function checkReturn() {
-    const params = new URLSearchParams(window.location.search);
-    const ref = params.get('reference') || params.get('trxref');
-    if (!ref || !API_BASE) return;
-
-    returnReference = ref;
-    verifying = true;
-    verifyError = '';
-    window.history.replaceState(null, '', window.location.pathname);
-    const out = await fetchPass(API_BASE, ref);
-    if (out.pass) {
-      confirmedPass = out.pass;
-      step = 3;
-    } else {
-      verifyError = out.error;
-    }
-    verifying = false;
-  }
-  onMount(checkReturn);
-
-  function copyPassInfo() {
-    if (!confirmedPass) return;
-    const issued = new Date(confirmedPass.issuedAt).toLocaleDateString();
-    const text = `Out of Office Pass #${confirmedPass.code}\nRef: ${confirmedPass.ref}\nHolder: ${confirmedPass.name}\nTier: ${confirmedPass.tier}\nIssued: ${issued}`;
-    navigator.clipboard?.writeText(text);
-    copied = true;
-    clearTimeout(copiedTimer);
-    copiedTimer = setTimeout(() => (copied = false), 1800);
+    window.location.assign(link);
   }
 
   function resetAndClose() {
     step = 1;
-    confirmedPass = null;
-    returnReference = null;
-    verifyError = '';
-    paying = false;
     nameError = emailError = false;
     checkoutError = '';
-    copied = false;
     onClose();
   }
 </script>
 
 <svelte:window on:keydown={(e) => isOpen && e.key === 'Escape' && resetAndClose()} />
 
-{#if isOpen || returnReference}
+{#if isOpen}
   <div
     class="overlay"
     on:click={(e) => e.target === e.currentTarget && resetAndClose()}
@@ -139,37 +87,7 @@
       </div>
 
       <div class="sheet-body">
-        {#if confirmedPass && step === 3}
-          <div class="step-pane">
-            <div class="pass-ticket">
-              <div class="ticket-top">
-                <span class="t-badge">LAGOS OOO PASS</span>
-                <span class="t-code">{confirmedPass.code}</span>
-              </div>
-              <div class="ticket-name">{confirmedPass.name}</div>
-              <div class="ticket-meta">
-                <div><span>TIER:</span> {confirmedPass.tier}</div>
-                <div><span>REF:</span> {confirmedPass.ref}</div>
-                <div><span>ISSUED:</span> {new Date(confirmedPass.issuedAt).toLocaleDateString()}</div>
-              </div>
-            </div>
-
-            <div class="btn-row">
-              <button class="sec-btn" on:click={copyPassInfo}>{copied ? 'Copied ✓' : 'Copy Pass Data'}</button>
-              <button class="primary-btn" on:click={resetAndClose}>Done</button>
-            </div>
-          </div>
-        {:else if returnReference}
-          <div class="step-pane" role="status">
-            {#if verifying}
-              <p class="closed-lede">Checking your payment…</p>
-            {:else}
-              <p class="closed-lede">{verifyError}</p>
-              <p class="closed-note">Keep your reference: <strong>{returnReference}</strong></p>
-              <button class="primary-btn" on:click={resetAndClose}>Close</button>
-            {/if}
-          </div>
-        {:else if !salesOpen}
+        {#if !salesOpen}
           <div class="step-pane">
             <p class="closed-lede">
               The next Out of Office is in <strong>{NEXT_EVENT.when}</strong>.
@@ -245,8 +163,8 @@
 
             <div class="btn-row">
               <button class="sec-btn" on:click={() => (step = 1)}>&larr; Back</button>
-              <button class="primary-btn" on:click={startCheckout} disabled={paying}>
-                {paying ? 'Opening Paystack…' : 'Continue to Paystack →'}
+              <button class="primary-btn" on:click={startCheckout}>
+                Continue to Paystack →
               </button>
             </div>
           </div>
