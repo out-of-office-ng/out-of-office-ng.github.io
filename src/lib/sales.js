@@ -8,7 +8,7 @@
 //                       service chosen by the owner; not built yet.
 //   'open'     (later)— real 0x04 tiers through Paystack. Swap the TIERS in
 //                       Tickets/RsvpDrawer for 0x04's before flipping this.
-export const SALES_MODE = 'open';
+export const SALES_MODE = 'closed';
 
 export const NEXT_EVENT = {
   code: 'OOO 0x04',
