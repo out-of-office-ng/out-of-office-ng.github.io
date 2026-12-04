@@ -1,4 +1,6 @@
 <script>
+  import { TIERS } from '../../api/paystack/tiers.js';
+  const naira = (kobo) => `₦${(kobo / 100).toLocaleString('en-US')}`;
   import { slide } from 'svelte/transition';
   import { cubicOut } from 'svelte/easing';
   import { dialogDuration } from './motion.js';
@@ -7,7 +9,7 @@
   const questions = [
     { question: 'What is Out of Office?', answer: 'Out of Office is for anyone who wants to step outside their usual routine, discover new interests, build genuine connections, express themselves freely, or enjoy life beyond the everyday.' },
     { question: 'When and where is the next one?', answer: `The next edition is planned for ${NEXT_EVENT.when}. The exact date and venue are still to be announced.` },
-    { question: 'Can I buy a pass yet?', answer: 'Passes for 0x04 are not on sale yet. Ticket details and prices will be shared when they are confirmed.' },
+    { question: 'Can I buy a pass yet?', answer: `Yes. Passes for 0x04 are on sale: Standard ${naira(TIERS.standard.amountKobo)}, Couple ${naira(TIERS.couple.amountKobo)}.` },
     { question: 'What should I bring, and how do I get there?', answer: 'The programme, what to bring and any transport details will be shared once the venue is confirmed. Previous editions do not confirm the plans for 0x04.' },
     { question: 'Refunds and transfers', answer: 'Passes are not refundable. You can pass yours on to a friend: tell us their name before the event, on Instagram at @outofoffice_ng.' },
   ];

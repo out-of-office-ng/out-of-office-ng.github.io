@@ -88,7 +88,7 @@ try {
     assert.match(await page.locator('#faq-answer-1').innerText(), /November 2026/);
     await page.getByRole('button', { name: 'Can I buy a pass yet?' }).click();
     assert.equal(await question.getAttribute('aria-expanded'), 'false');
-    assert.match(await page.locator('#faq-answer-2').innerText(), /not on sale/);
+    assert.match(await page.locator('#faq-answer-2').innerText(), /Passes for 0x04 are on sale/);
     assert.equal(await page.locator('.playlist-section iframe').count(), 1, 'Mixtape embed is present');
     await page.screenshot({ path: `.dump/ux-review/faq-${width}.png` });
 

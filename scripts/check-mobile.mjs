@@ -181,7 +181,7 @@ async function run(engine, launcher, launchOptions) {
       assert.match(await status.innerText(), new RegExp(NEXT_EVENT.when));
       if (SALES_MODE !== 'open') {
         assert.match(await status.innerText(), /date and venue to be announced/i);
-        assert.match(await status.innerText(), /Passes not on sale/);
+        assert.match(await status.innerText(), /Passes are on sale/);
         await page.locator('.site-header').getByRole('button', { name: '0x04 status' }).click();
         const sheet = page.getByRole('dialog', { name: '0x04 status' });
         await sheet.waitFor();
