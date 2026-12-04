@@ -7,6 +7,8 @@
   import ScrollReveal from './lib/ScrollReveal.svelte';
   import LazySection from './lib/LazySection.svelte';
   import { forceMountBelow } from './lib/lazyStore.js';
+  import { SALES_MODE } from './lib/sales.js';
+  import { parsePassLink, passLinkAction } from './lib/passLink.js';
   const loadPostcard = () => import('./lib/Postcard.svelte');
   const loadRisingPhotos = () => import('./lib/RisingPhotos.svelte');
   const loadEditionArchive = () => import('./lib/EditionArchive.svelte');
@@ -35,7 +37,19 @@
   $: if (isOooGenOpen) oooGenMounted = true;
   let currentRoute = typeof window !== 'undefined' ? window.location.hash || '#/' : '#/';
   
-  const openDrawer = () => isDrawerOpen = true;
+  // Set only by a #pass link (passLink.js). presetKey changes each time the
+  // sheet should take presetTier; a plain open after a link resets it to the default.
+  let presetTier = null;
+  let presetKey = 0;
+  let linkUsed = false;
+  const openDrawer = () => {
+    if (linkUsed) {
+      presetTier = 'standard';
+      presetKey += 1;
+      linkUsed = false;
+    }
+    isDrawerOpen = true;
+  };
   const openOooGen = () => isOooGenOpen = true;
   $: trailMatch = /^#\/trail(?:\/(0x0[1-4]))?$/.exec(currentRoute);
   // Each view gets its own title (WCAG 2.4.2); home keeps the one in index.html.
@@ -57,8 +71,25 @@
     return null;
   }
 
+  // #pass (or #pass?tier=…): scroll to the pass section. Open sales also open the
+  // sheet, with the tier preselected. Closed sales only scroll: no checkout from a link.
+  async function applyPassLink(link) {
+    const action = passLinkAction(link, SALES_MODE === 'open');
+    forceMountBelow.set(true);
+    const target = await waitForId('passes');
+    target?.scrollIntoView({ behavior: 'instant', block: 'start' });
+    if (action.openSheet) {
+      presetTier = action.tier ?? 'standard';
+      presetKey += 1;
+      linkUsed = true;
+      isDrawerOpen = true;
+    }
+  }
+
   async function positionRoute(focus = true) {
     await tick();
+    const link = parsePassLink(window.location.hash, window.location.search);
+    if (link) return applyPassLink(link);
     const match = /^#\/trail\/(0x0[1-4])$/.exec(currentRoute);
     if (match) {
       const target = document.getElementById(`edition-${match[1]}`);
@@ -92,7 +123,9 @@
     currentRoute = window.location.hash || '#/';
     isDrawerOpen = false;
     isOooGenOpen = false;
-    if (currentRoute.startsWith('#/') || previousRoute.startsWith('#/')) await positionRoute();
+    if (currentRoute.startsWith('#/') || previousRoute.startsWith('#/') || parsePassLink(currentRoute, window.location.search)) {
+      await positionRoute();
+    }
   }
 
   function scrollToContent() {
@@ -133,5 +166,5 @@
 
 {/if}
 
-{#if drawerMounted}{#await loadDrawer() then { default: RsvpDrawer }}<RsvpDrawer isOpen={isDrawerOpen} onClose={() => isDrawerOpen = false} />{/await}{/if}
+{#if drawerMounted}{#await loadDrawer() then { default: RsvpDrawer }}<RsvpDrawer isOpen={isDrawerOpen} presetTier={presetTier} presetKey={presetKey} onClose={() => isDrawerOpen = false} />{/await}{/if}
 {#if oooGenMounted}{#await loadOooGen() then { default: OooGeneratorModal }}<OooGeneratorModal isOpen={isOooGenOpen} onClose={() => isOooGenOpen = false} />{/await}{/if}

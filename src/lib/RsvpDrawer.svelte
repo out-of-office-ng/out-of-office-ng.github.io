@@ -12,6 +12,9 @@
 
   export let isOpen = false;
   export let onClose = () => {};
+  // Set by a #pass?tier= link and already validated (passLink.js). Applied when presetKey changes.
+  export let presetTier = null;
+  export let presetKey = 0;
 
   // Base URL of the server handler (api/paystack). Host is an open decision:
   // unset means checkout is unavailable and nothing is charged.
@@ -19,6 +22,7 @@
 
   let step = 1;
   let selectedTierId = 'standard';
+  $: if (presetKey) selectedTierId = presetTier || 'standard';
   let attendeeName = '';
   let attendeeEmail = '';
   // The pass is shown only from the server's answer (/pay/verify). Never built here.
