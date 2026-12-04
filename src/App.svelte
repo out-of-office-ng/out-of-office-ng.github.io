@@ -17,6 +17,7 @@
   const loadPlaylist = () => import('./lib/Playlist.svelte');
   const loadFooter = () => import('./lib/PageFooter.svelte');
   const loadAbout = () => import('./lib/AboutEvent.svelte');
+  const loadPrivacy = () => import('./lib/PrivacyNotice.svelte');
   const loadTrail = () => import('./lib/EventTrail.svelte');
   const loadDrawer = () => import('./lib/RsvpDrawer.svelte');
   // Games Day props load after first paint so three.js stays off the critical path.
@@ -41,6 +42,7 @@
   const homeTitle = typeof document !== 'undefined' ? document.title : '';
   $: if (typeof document !== 'undefined') {
     document.title = currentRoute === '#/about' ? 'Our story — Out of Office Lagos'
+      : currentRoute === '#/privacy' ? 'Privacy notice — Out of Office Lagos'
       : trailMatch ? 'Event trail — Out of Office Lagos'
       : homeTitle;
   }
@@ -104,6 +106,8 @@
 
 {#if currentRoute === '#/about'}
   {#await loadAbout() then { default: AboutEvent }}<AboutEvent />{/await}
+{:else if currentRoute === '#/privacy'}
+  {#await loadPrivacy() then { default: PrivacyNotice }}<PrivacyNotice />{/await}
 {:else if trailMatch}
   {#await loadTrail() then { default: EventTrail }}<EventTrail activeEdition={trailMatch[1] || null} onOpenDrawer={openDrawer} />{/await}
 {:else}

@@ -212,6 +212,8 @@
               SELECTED: <strong>{TIERS.find(t => t.id === selectedTierId)?.name}</strong> ({TIERS.find(t => t.id === selectedTierId)?.price})
             </div>
 
+            <p class="closed-note">By continuing you agree to our <a href="#/privacy" target="_blank" rel="noopener">privacy notice</a>.</p>
+
             <div class="form-group">
               <label for="attendee-name">Name / Alias *</label>
               <input
