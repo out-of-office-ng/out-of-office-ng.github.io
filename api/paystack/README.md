@@ -13,7 +13,7 @@ Files: `handler.js` (routes, host-agnostic `handle(request, env, deps)`), `worke
 ## Test
 
 ```
-node --test api/paystack/paystack.test.js
+node --test api/paystack/*.test.js
 ```
 
 ## Go live (J03)
@@ -41,9 +41,24 @@ After a verified payment, the webhook asks the Apps Script ticket mailer (`ooo-t
 
 Resend one email (admin only): `curl -X POST -H "Authorization: Bearer $ADMIN_TOKEN" "https://<worker>/admin/resend?reference=OOO_…"`. Without `ADMIN_TOKEN` on the Worker, or with a wrong token, the route answers 401.
 
+## Door check (`/door*`)
+
+The QR on a ticket opens `GET /door?t=<ticket>&s=<sig>` on this Worker, so the phone at the door never opens a Google URL. The page calls the two routes below, and the Worker asks the ticket mailer server-to-server with the same `MAILER_URL` and `MAILER_TOKEN` as the ticket email. The mailer's QR points here once its Script property `DOOR_URL` is set to `https://<worker>/door`.
+
+| Route | What it does |
+|---|---|
+| `GET /door?t=&s=` | One self-contained page (no external assets). The same page for every ticket: it reads `t` and `s` from its own URL. |
+| `POST /door/lookup` | Body `{t, s}`. Answers the ticket number, name, guests, label and whether it is used. No PIN, changes nothing. |
+| `POST /door/checkin` | Body `{t, s, pin}`. The mailer checks the door PIN and marks the ticket used. |
+
+Bad input gets 400 `bad_input` and never reaches the mailer. The Worker returns only `ok, error, message, ticket_no, name, guests, label, used`; the token and the mailer's raw reply never leave it. A mailer that is down or unreadable gets 502 `door_unavailable`, which the page shows as "not a verdict on the ticket". Every `/door*` reply carries `Cache-Control: no-store`, `X-Robots-Tag: noindex`, `Referrer-Policy: no-referrer` and a CSP that allows only this page's own script, style and same-origin fetches.
+
+Files: `door.js` (routes and the relay), `door-page.js` (the page), `door-view.js` (what the page says for each reply), `door.test.js`.
+
+Without the PIN a caller can: load the page; and, holding a ticket's own `t` and `s` (the QR), read that ticket's number, name, guests, label and used time. The Worker does not rate-limit, so each call costs one Apps Script run; PIN guessing is stopped by the mailer's lock.
+
 ## Open decisions (TODO)
 
 - Host and account for the Worker, and the live site origin.
 - Order store: KV is chosen (see `worker.js`). It is not atomic; a Durable Object or D1 is the fix if sales get busy.
 - Tier inclusions (perks copy), refund and transfer policy: owner decisions. Prices are confirmed.
-- Check-in method at the door.

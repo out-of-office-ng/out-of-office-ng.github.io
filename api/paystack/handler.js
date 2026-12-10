@@ -1,12 +1,14 @@
 // Host-agnostic entry: handle(request, env, deps) -> Response.
 // Routes: POST /pay/init, GET /pay/verify?reference=, POST /pay/webhook,
-// POST /admin/resend?reference= (Authorization: Bearer ADMIN_TOKEN).
+// POST /admin/resend?reference= (Authorization: Bearer ADMIN_TOKEN),
+// GET /door, POST /door/lookup, POST /door/checkin (door.js).
 // deps lets tests inject fetch, a store, a tiers table or waitUntil; production reads env.
 import { TIERS } from './tiers.js';
 import { createPaystackApi } from './paystack-api.js';
 import { isValidSignature, constantTimeEqual } from './signature.js';
 import { mailTicket } from './mailer.js';
 import { initPayment, verifyAndIssue, json } from './orders.js';
+import { isDoorPath, handleDoor } from './door.js';
 
 function corsHeaders(env) {
   // TODO(owner): set ALLOWED_ORIGIN to the site's origin once the host is chosen.
@@ -29,6 +31,11 @@ export async function handle(request, env = {}, deps = {}) {
   const url = new URL(request.url);
 
   if (request.method === 'OPTIONS') return withCors(new Response(null, { status: 204 }), env);
+
+  // The door check needs only the mailer secrets, and it is same-origin: no CORS headers.
+  if (isDoorPath(url.pathname)) {
+    return handleDoor({ request, url, env, fetchImpl: deps.mailerFetch ?? deps.fetch ?? fetch });
+  }
 
   const secretKey = env.PAYSTACK_SECRET_KEY;
   if (!secretKey && !deps.paystack) return withCors(json({ error: 'not_configured' }, 503), env);
