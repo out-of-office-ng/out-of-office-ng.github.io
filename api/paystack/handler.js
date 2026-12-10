@@ -1,9 +1,11 @@
 // Host-agnostic entry: handle(request, env, deps) -> Response.
-// Routes: POST /pay/init, GET /pay/verify?reference=, POST /pay/webhook.
-// deps lets tests inject fetch, a store, or a tiers table; production reads env.
+// Routes: POST /pay/init, GET /pay/verify?reference=, POST /pay/webhook,
+// POST /admin/resend?reference= (Authorization: Bearer ADMIN_TOKEN).
+// deps lets tests inject fetch, a store, a tiers table or waitUntil; production reads env.
 import { TIERS } from './tiers.js';
 import { createPaystackApi } from './paystack-api.js';
-import { isValidSignature } from './signature.js';
+import { isValidSignature, constantTimeEqual } from './signature.js';
+import { mailTicket } from './mailer.js';
 import { initPayment, verifyAndIssue, json } from './orders.js';
 
 function corsHeaders(env) {
@@ -39,6 +41,10 @@ export async function handle(request, env = {}, deps = {}) {
   const callbackUrl = deps.callbackUrl ?? env.PAYSTACK_CALLBACK_URL;
   // Ad conversion (Meta Purchase) is off unless both secrets are set on the Worker.
   const meta = { pixelId: env.META_PIXEL_ID, token: env.META_CAPI_TOKEN, fetchImpl: deps.fetch ?? fetch };
+  // Ticket email is off unless both secrets are set on the Worker.
+  const mailer = { mailerUrl: env.MAILER_URL, mailerToken: env.MAILER_TOKEN, fetchImpl: deps.mailerFetch ?? deps.fetch ?? fetch };
+  // Work that runs after the response (Cloudflare's ctx.waitUntil). Without it, the work still runs, un-awaited.
+  const waitUntil = deps.waitUntil ?? ((p) => { p.catch(() => {}); });
 
   let response;
   if (url.pathname === '/pay/init' && request.method === 'POST') {
@@ -55,7 +61,9 @@ export async function handle(request, env = {}, deps = {}) {
     const out = await verifyAndIssue({ reference, paystack, store, tiers, meta });
     response = json(out.body, out.httpStatus);
   } else if (url.pathname === '/pay/webhook' && request.method === 'POST') {
-    response = await handleWebhook({ request, secretKey, paystack, store, tiers, meta });
+    response = await handleWebhook({ request, secretKey, paystack, store, tiers, meta, mailer, waitUntil });
+  } else if (url.pathname === '/admin/resend' && request.method === 'POST') {
+    response = await handleResend({ request, url, env, store, mailer });
   } else {
     response = json({ error: 'not_found' }, 404);
   }
@@ -63,7 +71,7 @@ export async function handle(request, env = {}, deps = {}) {
 }
 
 // Paystack calls this server-to-server, so it sends no CORS headers.
-async function handleWebhook({ request, secretKey, paystack, store, tiers, meta }) {
+async function handleWebhook({ request, secretKey, paystack, store, tiers, meta, mailer, waitUntil }) {
   const raw = await request.text();
   const signature = request.headers.get('x-paystack-signature');
   if (!(await isValidSignature(raw, signature, secretKey))) {
@@ -85,5 +93,28 @@ async function handleWebhook({ request, secretKey, paystack, store, tiers, meta 
   const out = await verifyAndIssue({ reference: event.data.reference, paystack, store, tiers, meta });
   // 5xx makes Paystack retry; 4xx and 2xx are final answers.
   const status = out.httpStatus >= 500 ? 500 : 200;
+  // The pass is issued only after the signature and amount checks. The email goes
+  // after the reply to Paystack, so a slow mailer never delays it.
+  if (out.body.status === 'issued') {
+    const reference = event.data.reference;
+    waitUntil(mailTicket({ store, reference, amountKobo: event.data.amount, ...mailer }));
+  }
   return json({ received: true, outcome: out.body.status ?? out.body.error }, status);
+}
+
+// Admin only: send the ticket email again for one issued order. The mailer itself
+// sends at most one email per reference and answers already_sent on a repeat.
+// Locked unless ADMIN_TOKEN is set on the Worker; a wrong or missing token gets 401.
+async function handleResend({ request, url, env, store, mailer }) {
+  const adminToken = env.ADMIN_TOKEN;
+  const auth = request.headers.get('authorization') || '';
+  const given = auth.startsWith('Bearer ') ? auth.slice(7) : '';
+  if (!adminToken || !given || !constantTimeEqual(given, adminToken)) return json({ error: 'unauthorised' }, 401);
+
+  const reference = url.searchParams.get('reference');
+  if (!reference) return json({ error: 'reference_required' }, 400);
+  const out = await mailTicket({ store, reference, ...mailer, force: true });
+  if (out.error === 'mailer_not_configured') return json({ error: out.error }, 503);
+  if (out.error === 'order_not_issued') return json({ error: out.error }, 404);
+  return json(out.ok ? { ok: true, ticket_no: out.ticket_no, already_sent: out.already_sent } : { ok: false, error: out.error }, 200);
 }

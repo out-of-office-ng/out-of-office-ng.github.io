@@ -31,10 +31,19 @@ The code is ready. Going live is only keys, the webhook URL and the sales switch
 
 Before step 8, run a real test payment with a **test** key set in the same steps (`sk_test_…` / `pk_test_…`), check the pass appears, then switch to live keys.
 
+## Ticket email (J03)
+
+After a verified payment, the webhook asks the Apps Script ticket mailer (`ooo-ticket-mailer.gs`) to email the buyer a ticket number. The call runs after the 200 to Paystack (`ctx.waitUntil`), only for an issued pass, and only when the order is not already `emailed: true`. The outcome is saved on the order: `ticket_no` and `emailed: true`, or `emailed: false` and `email_error`. It is off until both mailer secrets are set:
+
+1. `npx wrangler secret put MAILER_URL` (the Apps Script web app URL)
+2. `npx wrangler secret put MAILER_TOKEN` (the same token saved in the script's properties)
+3. `npx wrangler secret put ADMIN_TOKEN` (a long random string you make, e.g. `openssl rand -hex 32`; keep it in your password manager)
+
+Resend one email (admin only): `curl -X POST -H "Authorization: Bearer $ADMIN_TOKEN" "https://<worker>/admin/resend?reference=OOO_…"`. Without `ADMIN_TOKEN` on the Worker, or with a wrong token, the route answers 401.
+
 ## Open decisions (TODO)
 
 - Host and account for the Worker, and the live site origin.
 - Order store: KV is chosen (see `worker.js`). It is not atomic; a Durable Object or D1 is the fix if sales get busy.
-- Pass email: proposed, not wired. A provider (e.g. Resend or Mailgun) would send the pass after verify.
 - Tier inclusions (perks copy), refund and transfer policy: owner decisions. Prices are confirmed.
 - Check-in method at the door.
