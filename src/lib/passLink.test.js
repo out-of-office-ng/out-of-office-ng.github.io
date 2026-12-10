@@ -57,3 +57,13 @@ test('no link, no action', () => {
   assert.equal(passLinkAction(null, true), null);
   assert.equal(passLinkAction(null, false), null);
 });
+
+test('#/pass (the email link) works like #pass, with or without a tier', () => {
+  assert.deepEqual(parsePassLink('#/pass', ''), { tier: null });
+  assert.deepEqual(parsePassLink('#/pass/', ''), { tier: null });
+  assert.deepEqual(parsePassLink('#/pass?tier=group3', ''), { tier: 'group3' });
+  assert.deepEqual(parsePassLink('#/pass', '?tier=double'), { tier: 'double' });
+  assert.deepEqual(parsePassLink('#/pass?tier=couple', ''), { tier: 'double' });
+  assert.equal(parsePassLink('#/passes', ''), null);
+  assert.equal(parsePassLink('#/about', ''), null);
+});
