@@ -31,7 +31,7 @@ export function directionsUrl(address = NEXT_EVENT.venueFull) {
 export const SHARE_URL = 'https://out-of-office-ng.github.io/#/pass';
 
 export function shareText() {
-  return `I'm going to Open Canvas Movie Night by Out of Office: Sun 20 Dec, 5PM, ${NEXT_EVENT.venueShort}. Only 30 seats. Get a ticket:`;
+  return `I'm going to Open Canvas Movie Night by Out of Office: Sun 20 Dec, 5PM, ${NEXT_EVENT.venueShort}. Get a ticket:`;
 }
 
 // Escapes text for an iCalendar property value (RFC 5545 3.3.11).

@@ -36,6 +36,7 @@ test('the calendar file is Sun 20 Dec 2026, 5PM to 10PM Lagos time', () => {
 });
 
 test('the share text and link point friends to the tickets', () => {
-  assert.match(shareText(), /Sun 20 Dec, 5PM, 3 Gray Close, Sabo, Yaba\. Only 30 seats/);
+  assert.match(shareText(), /Sun 20 Dec, 5PM, 3 Gray Close, Sabo, Yaba\. Get a ticket:$/);
+  assert.doesNotMatch(shareText(), /30 seats/);
   assert.equal(SHARE_URL, 'https://out-of-office-ng.github.io/#/pass');
 });
