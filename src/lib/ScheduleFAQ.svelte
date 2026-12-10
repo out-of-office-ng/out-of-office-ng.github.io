@@ -5,6 +5,7 @@
   import { cubicOut } from 'svelte/easing';
   import { dialogDuration } from './motion.js';
   import { NEXT_EVENT } from './sales.js';
+  import OpenCanvasPoster from './OpenCanvasPoster.svelte';
   let open = null;
   const questions = [
     { question: 'What is Out of Office?', answer: 'Out of Office is for anyone who wants to step outside their usual routine, discover new interests, build genuine connections, express themselves freely, or enjoy life beyond the everyday.' },
@@ -25,6 +26,7 @@
       <p class="intro">{NEXT_EVENT.venueFull}. Only 30 seats.</p>
     </div>
     <div class="faq">
+      <OpenCanvasPoster />
       <h3>Before you switch off.</h3>
       {#each questions as item, i}
         <div class="faq-row" class:expanded={open === i}>
