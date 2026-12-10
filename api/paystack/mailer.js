@@ -6,6 +6,11 @@
 // script.googleusercontent.com; fetch follows it (the default).
 import { orderKey } from './orders.js';
 
+// The mailer knows single | double | group3. Tickets sold before 10 Dec 2026
+// admit the same number of people as these, so their buyers can still get an email.
+const MAILER_TICKET_TYPE = { standard: 'single', couple: 'double' };
+export const mailerTicketType = (tierId) => MAILER_TICKET_TYPE[tierId] ?? tierId;
+
 // Returns { ok, ticket_no?, already_sent?, error? }. Never throws.
 export async function callMailer({ mailerUrl, mailerToken, fetchImpl = fetch, order, reference, amountKobo }) {
   try {
@@ -18,7 +23,7 @@ export async function callMailer({ mailerUrl, mailerToken, fetchImpl = fetch, or
         reference,
         email: order.email,
         name: order.name,
-        ticket_type: order.tierId,
+        ticket_type: mailerTicketType(order.tierId),
         amount_kobo: amountKobo
       })
     });

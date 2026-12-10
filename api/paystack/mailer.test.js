@@ -6,6 +6,7 @@ import { createHmac } from 'node:crypto';
 import { handle } from './handler.js';
 import { createMemoryStore } from './store.js';
 import { orderKey } from './orders.js';
+import { mailerTicketType } from './mailer.js';
 
 const SECRET = 'sk_test_mock_not_a_real_key';
 const BASE = 'https://pay.test';
@@ -230,4 +231,20 @@ test('resend for an order with no pass is 404 and sends nothing', async () => {
   assert.equal((await resend(call, ref, 'admin-test-token')).status, 404);
   assert.equal((await resend(call, 'OOO_single_nope', 'admin-test-token')).status, 404);
   assert.equal(mailer.calls.length, 0);
+});
+
+test('old Standard and Couple orders are sent to the mailer as single and double', () => {
+  assert.equal(mailerTicketType('standard'), 'single');
+  assert.equal(mailerTicketType('couple'), 'double');
+  for (const t of ['single', 'double', 'group3']) assert.equal(mailerTicketType(t), t);
+});
+
+test('resend for an old Couple order sends ticket_type double', async () => {
+  const { store, call, mailer } = setup();
+  const ref = 'OOO_couple_3aae53b5cd70b43f4e64b8bc';
+  await store.put(orderKey(ref), { reference: ref, tierId: 'couple', tierName: 'Couple Ticket', name: 'Ada', email: 'ada@example.com', amountKobo: 3000000, currency: 'NGN', status: 'issued', pass: { code: 'OOO-LOS-123456' } });
+  const res = await resend(call, ref, 'admin-test-token');
+  assert.equal(res.status, 200);
+  assert.equal(mailer.calls[0].body.ticket_type, 'double');
+  assert.equal(mailer.calls[0].body.amount_kobo, 3000000);
 });
