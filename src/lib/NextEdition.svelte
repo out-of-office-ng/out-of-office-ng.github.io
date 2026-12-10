@@ -78,7 +78,7 @@
       <h2 id="next-edition-title">Open Canvas<br />Movie Night.</h2>
       <p class="when"><strong>Sunday 20 December · 5PM to 10PM</strong></p>
       <p class="times">Painting starts at 5:30PM <span aria-hidden="true">·</span> The movie starts at 7:30PM</p>
-      <p class="where">{NEXT_EVENT.venueShort} <span aria-hidden="true">·</span> An indie movie night and painting experience <span aria-hidden="true">·</span> Only 30 seats</p>
+      <p class="where">{NEXT_EVENT.venueShort} <span aria-hidden="true">·</span> An indie movie night and painting experience</p>
 
       {#if salesOpen}
         <ul class="tickets" aria-label="Tickets">
