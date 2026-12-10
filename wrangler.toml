@@ -17,3 +17,10 @@ id = "2dc7b590201c4190ae65e4cb1432d21d"
 ALLOWED_ORIGIN = "https://out-of-office-ng.github.io"
 # Where Paystack sends the visitor after paying. TODO(owner): the live site URL.
 PAYSTACK_CALLBACK_URL = "https://out-of-office-ng.github.io/"
+
+# Worker logs (Cloudflare dashboard > Workers > ooo-pay > Logs). Kept here so a
+# deploy does not switch them off: wrangler applies this file over the dashboard
+# settings. The Worker code writes no log lines of its own, so these are
+# Cloudflare's request logs (path, status, timing, errors).
+[observability.logs]
+enabled = true
