@@ -1,5 +1,6 @@
 // Cloudflare Worker entry (the default wrapper around handle()).
 // Bindings: ORDERS (KV namespace, the order store) and the secret PAYSTACK_SECRET_KEY.
+// Optional secrets: MAILER_URL and MAILER_TOKEN (ticket email), ADMIN_TOKEN (/admin/resend).
 // See wrangler.toml and the "Go live" section in api/paystack/README.md.
 import { handle } from './handler.js';
 
@@ -19,8 +20,10 @@ function kvStore(kv) {
 }
 
 export default {
-  fetch(request, env) {
+  fetch(request, env, ctx) {
     const store = env.ORDERS ? kvStore(env.ORDERS) : undefined;
-    return handle(request, { ...env, ORDERS: store });
+    // ctx.waitUntil keeps the ticket email running after the reply to Paystack.
+    const deps = ctx?.waitUntil ? { waitUntil: (p) => ctx.waitUntil(p) } : {};
+    return handle(request, { ...env, ORDERS: store }, deps);
   }
 };
