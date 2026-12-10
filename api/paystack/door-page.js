@@ -110,6 +110,8 @@ function client() {
 }
 
 export function doorPage(nonce) {
+  // wrangler's bundler wraps inner functions in __name(fn, "name"). That helper
+  // lives in the Worker bundle, not in the page, so the page gets its own.
   return `<!doctype html>
 <html lang="en">
 <head>
@@ -121,6 +123,7 @@ export function doorPage(nonce) {
 <style nonce="${nonce}">${STYLE}</style>
 </head>
 <body>${BODY}<script nonce="${nonce}">
+var __name = function (fn) { return fn; };
 ${doorView.toString()}
 (${client.toString()})();
 </script>

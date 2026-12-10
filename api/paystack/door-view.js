@@ -5,6 +5,8 @@
 // title, detail, rows: [[label, value]] | null, canCheckIn }.
 export function doorView(kind, reply) {
   const r = reply && typeof reply === 'object' ? reply : {};
+  // The PIN form shows only after a lookup found the ticket; a lookup error never shows it.
+  const pinStep = kind === 'checkin';
   const usedAt = typeof r.used === 'string' ? r.used : '';
   const rows = [];
   if (r.ticket_no) rows.push(['TICKET', String(r.ticket_no)]);
@@ -24,10 +26,10 @@ export function doorView(kind, reply) {
   if (kind === 'checkin' && r.ok === true) {
     return view('ok', r.guests !== undefined ? 'CHECKED IN · ADMIT ' + r.guests : 'CHECKED IN', '', false);
   }
-  if (r.error === 'wrong_pin') return view('warn', 'WRONG PIN', r.message || 'Check the PIN and try again.', true);
-  if (r.error === 'locked') return view('warn', 'LOCKED', r.message || 'Too many wrong PINs. Wait 10 minutes.', true);
-  if (r.error === 'busy') return view('warn', 'BUSY', r.message || 'Try again in a moment.', true);
-  if (r.error === 'no_pin') return view('warn', 'DOOR PIN NOT SET', r.message || 'Ask the organiser to set the door PIN.', true);
+  if (r.error === 'wrong_pin') return view('warn', 'WRONG PIN', r.message || 'Check the PIN and try again.', pinStep);
+  if (r.error === 'locked') return view('warn', 'LOCKED', r.message || 'Too many wrong PINs. Wait 10 minutes.', pinStep);
+  if (r.error === 'busy') return view('warn', 'BUSY', r.message || 'Try again in a moment.', pinStep);
+  if (r.error === 'no_pin') return view('warn', 'DOOR PIN NOT SET', r.message || 'Ask the organiser to set the door PIN.', pinStep);
   if (r.error === 'bad_input') return view('warn', 'PIN IS NUMBERS ONLY', 'Type the door PIN again.', true);
   // Anything else: the mailer is down, slow, or answered something this page does not know.
   const said = r.message && r.error !== 'door_unavailable' ? r.message : '';

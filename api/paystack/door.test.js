@@ -74,6 +74,8 @@ test('GET /door: one self-contained page, locked down by its headers', async () 
   assert.ok(!html.includes(S) && !html.includes(ENV.MAILER_TOKEN), 'the page holds no ticket data and no token');
   // The page runs the tested doorView, and only nonce-marked code may run.
   assert.ok(html.includes(doorView.toString()));
+  // wrangler's bundle wraps inner functions in __name(...); the page must define it first.
+  assert.match(html, /<script nonce="[a-f0-9]{32}">\nvar __name = function \(fn\) \{ return fn; \};\n/);
   const csp = res.headers.get('content-security-policy');
   const nonce = /script-src 'nonce-([a-f0-9]{32})'/.exec(csp)?.[1];
   assert.ok(nonce && html.includes(`<script nonce="${nonce}">`) && html.includes(`<style nonce="${nonce}">`));
@@ -174,6 +176,11 @@ test('mailer says ok:false: its message is shown, for known and unknown errors',
   assert.deepEqual([busy.title, busy.detail], ['BUSY', 'Another check-in is running.']);
   const noPin = doorView('checkin', await (await post('/door/checkin', { t: T, s: S, pin: '4321' }, fakeMailer({ ok: false, error: 'no_pin' }))).json());
   assert.equal(noPin.title, 'DOOR PIN NOT SET');
+  // The same errors on a lookup never show the PIN form: no ticket was found yet.
+  for (const error of ['wrong_pin', 'locked', 'busy', 'no_pin']) {
+    assert.equal(doorView('lookup', { ok: false, error }).canCheckIn, false, error);
+    assert.equal(doorView('checkin', { ok: false, error }).canCheckIn, true, error);
+  }
   for (const kind of ['lookup', 'checkin']) {
     const res = await post(`/door/${kind}`, { t: T, s: S, pin: '4321' }, fakeMailer({ ok: false, error: 'sheet_missing', message: 'Ticket sheet not found.' }));
     const view = doorView(kind, await res.json());
