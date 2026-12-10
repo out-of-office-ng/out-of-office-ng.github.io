@@ -20,7 +20,8 @@ test('anything else is refused with the hint, not sent to the server', () => {
   for (const bad of ['', '   ', 'OOO_vip_3aae53b5cd70b43f4e64b8bc', 'OOO_standard_3AAE53B5CD70B43F4E64B8BC', 'OOO_standard_123', 'ref123', GOOD + 'x', null, 42]) {
     assert.equal(normaliseReference(bad), null, `refused: ${JSON.stringify(bad)}`);
   }
-  assert.match(REFERENCE_HINT, /OOO_standard_/);
+  assert.match(REFERENCE_HINT, /OOO_single_/);
+  for (const t of ['single', 'double', 'group3']) assert.equal(normaliseReference(`OOO_${t}_3aae53b5cd70b43f4e64b8bc`), `OOO_${t}_3aae53b5cd70b43f4e64b8bc`);
 });
 
 test('an issued pass renders its five rows in order, dated in Lagos time', () => {

@@ -21,8 +21,8 @@
   const API_BASE = (import.meta.env.VITE_PAY_API_BASE || '').replace(/\/$/, '');
 
   let step = 1;
-  let selectedTierId = 'standard';
-  $: if (presetKey) selectedTierId = presetTier || 'standard';
+  let selectedTierId = 'single';
+  $: if (presetKey) selectedTierId = presetTier || 'single';
   let attendeeName = '';
   let attendeeEmail = '';
   // The pass is shown only from the server's answer (/pay/verify). Never built here.
@@ -43,8 +43,9 @@
   // Names and prices as confirmed by J03. The server's tiers table
   // (api/paystack/tiers.js) is what actually charges and must match these.
   const TIERS = [
-    { id: 'standard', name: 'Standard Ticket', price: '₦15,000' },
-    { id: 'couple', name: 'Couple Ticket', price: '₦30,000' }
+    { id: 'single', name: 'Single', price: '₦12,500', admits: 'Admits 1' },
+    { id: 'double', name: 'Double', price: '₦25,000', admits: 'Admits 2' },
+    { id: 'group3', name: 'Group of 3', price: '₦37,500', admits: 'Admits 3' }
   ];
 
   // Asks the server to start a payment; on success the visitor goes to Paystack.
@@ -176,7 +177,7 @@
         {:else if !salesOpen}
           <div class="step-pane">
             <p class="closed-lede">
-              The next Out of Office is in <strong>{NEXT_EVENT.when}</strong>.
+              The next Out of Office is on <strong>{NEXT_EVENT.when}</strong>.
               {NEXT_EVENT.detail}
             </p>
             <p class="closed-note">
@@ -202,12 +203,12 @@
                     <span class="tier-name">{t.name}</span>
                     <span class="tier-price">{t.price}</span>
                   </div>
-                  <p class="tier-desc">Inclusions to be announced.</p>
+                  <p class="tier-desc">{t.admits} · Paystack fee added at checkout.</p>
                 </div>
               {/each}
             </div>
             <button class="primary-btn" on:click={() => (step = 2)}>Continue to Attendee Details &rarr;</button>
-            <p class="closed-note">No refunds. Passes can be transferred: see FAQ.</p>
+            <p class="closed-note">Only 30 seats. No refunds. Passes can be transferred: see FAQ.</p>
           </div>
         {:else if step === 2}
           <div class="step-pane">

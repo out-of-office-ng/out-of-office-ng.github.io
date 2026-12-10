@@ -14,10 +14,12 @@ const launchOptions = {
 };
 
 const cases = [
-  { path: '/?tier=couple#pass', selected: 'Couple Ticket' },
-  { path: '/#pass?tier=couple', selected: 'Couple Ticket' },
-  { path: '/?tier=vip#pass', selected: 'Standard Ticket' },
-  { path: '/#pass', selected: 'Standard Ticket' },
+  { path: '/?tier=double#pass', selected: 'Double' },
+  { path: '/#pass?tier=group3', selected: 'Group of 3' },
+  { path: '/?tier=couple#pass', selected: 'Double' }, // old link, mapped
+  { path: '/#pass?tier=standard', selected: 'Single' }, // old link, mapped
+  { path: '/?tier=vip#pass', selected: 'Single' },
+  { path: '/#pass', selected: 'Single' },
 ];
 
 const browser = await chromium.launch(launchOptions);

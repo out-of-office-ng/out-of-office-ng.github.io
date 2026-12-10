@@ -44,7 +44,7 @@
   let linkUsed = false;
   const openDrawer = () => {
     if (linkUsed) {
-      presetTier = 'standard';
+      presetTier = 'single';
       presetKey += 1;
       linkUsed = false;
     }
@@ -79,7 +79,7 @@
     const target = await waitForId('passes');
     target?.scrollIntoView({ behavior: 'instant', block: 'start' });
     if (action.openSheet) {
-      presetTier = action.tier ?? 'standard';
+      presetTier = action.tier ?? 'single';
       presetKey += 1;
       linkUsed = true;
       isDrawerOpen = true;

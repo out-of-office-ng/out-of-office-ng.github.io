@@ -4,7 +4,13 @@
   export let visible = false;
   export let onOpenDrawer = () => {};
 
-  let selectedTier = 'standard';
+  let selectedTier = 'single';
+  const TICKETS = [
+    { id: 'single', name: 'Single', price: '₦12,500' },
+    { id: 'double', name: 'Double', price: '₦25,000' },
+    { id: 'group3', name: 'Group of 3', price: '₦37,500' }
+  ];
+  $: selectedName = TICKETS.find((t) => t.id === selectedTier)?.name ?? 'Single';
   let isRipping = false;
   let ripTimer;
   onDestroy(() => clearTimeout(ripTimer));
@@ -78,7 +84,7 @@
           </div>
           <div class="city-box white">
             <p class="city-code">OOO</p>
-            <div class="city-name">[VENUE TBA]</div>
+            <div class="city-name">SABO, YABA</div>
           </div>
         </div>
 
@@ -89,7 +95,8 @@
           </div>
           <div class="detail-block">
             <span class="detail-label">DATE</span>
-            <div>20 DECEMBER &middot; VENUE TBA</div>
+            <div>SUN 20 DECEMBER &middot; 5PM</div>
+            <div>3 GRAY CLOSE, SABO, YABA</div>
           </div>
           <div class="detail-block">
             <span class="detail-label">BOARDING</span>
@@ -111,17 +118,16 @@
           <div class="seat-badge">SEAT: 1A</div>
           <div class="barcode"></div>
           <div class="tier-selector">
-            <button class="tier-btn" class:active={selectedTier === 'standard'} on:click={() => selectedTier = 'standard'}>
-              <span class="tier-name">Standard</span>
-              <span class="tier-price">&#8358;15,000</span>
-            </button>
-            <button class="tier-btn" class:active={selectedTier === 'couple'} on:click={() => selectedTier = 'couple'}>
-              <span class="tier-name">Couple</span>
-              <span class="tier-price">&#8358;30,000</span>
-            </button>
+            {#each TICKETS as t}
+              <button class="tier-btn" class:active={selectedTier === t.id} on:click={() => selectedTier = t.id}>
+                <span class="tier-name">{t.name}</span>
+                <span class="tier-price">{t.price}</span>
+              </button>
+            {/each}
           </div>
+          <div class="seat-note">Only 30 seats</div>
           <button class="claim-btn ui-action" on:click={openPass}>
-            Claim {selectedTier === 'couple' ? 'Couple' : 'Standard'} Ticket &rarr;
+            Claim {selectedName} Ticket &rarr;
           </button>
           <div class="secure-text">Secured by Paystack</div>
         {:else}
@@ -385,14 +391,23 @@
 
   .tier-selector {
     display: flex;
-    gap: 0.5rem;
+    gap: 0.4rem;
+  }
+  .seat-note {
+    font-size: 0.75rem;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--deep, #376a65);
+    text-align: center;
   }
   .tier-btn {
     flex: 1;
+    min-width: 0;
     display: flex;
     flex-direction: column;
     align-items: center;
-    padding: 0.8rem;
+    padding: 0.7rem 0.4rem;
     border: 1px solid var(--border, #d1ccc3);
     background: transparent;
     border-radius: 8px;

@@ -6,6 +6,7 @@ import { createHmac } from 'node:crypto';
 import { handle } from './handler.js';
 import { createMemoryStore } from './store.js';
 import { orderKey } from './orders.js';
+import { TIERS } from './tiers.js';
 
 const SECRET = 'sk_test_mock_not_a_real_key';
 const ENV = { PAYSTACK_SECRET_KEY: SECRET };
@@ -70,13 +71,16 @@ async function startOrder(call) {
   return (await res.json()).reference;
 }
 
-test('the real tier table has the two confirmed 0x04 tickets and prices', async () => {
+test('the real tier table has the three confirmed 0x04 tickets and prices', async () => {
   const { TIERS } = await import('./tiers.js');
-  assert.deepEqual(Object.keys(TIERS).sort(), ['couple', 'standard']);
-  assert.equal(TIERS.standard.amountKobo, 1500000);
-  assert.equal(TIERS.couple.amountKobo, 3000000);
-  assert.equal(TIERS.standard.currency, 'NGN');
-  assert.equal(TIERS.couple.currency, 'NGN');
+  assert.deepEqual(Object.keys(TIERS).sort(), ['double', 'group3', 'single']);
+  assert.equal(TIERS.single.amountKobo, 1250000);
+  assert.equal(TIERS.double.amountKobo, 2500000);
+  assert.equal(TIERS.group3.amountKobo, 3750000);
+  for (const t of Object.values(TIERS)) {
+    assert.equal(t.currency, 'NGN');
+    assert.equal(t.amountKobo, 1250000 * t.admits, `${t.id} is ₦12,500 per person`);
+  }
 });
 
 test('init refuses while prices are TBA and never calls Paystack', async () => {
@@ -94,6 +98,38 @@ test('init takes the price from the server table, not from the request', async (
   assert.equal(paystack.calls.initialize[0].amount, 150000);
   const body = await res.json();
   assert.equal(JSON.stringify(body).includes('sk_test'), false, 'secret key must never leave the server');
+});
+
+test('init sends the ticket type and buyer name to Paystack as metadata', async () => {
+  const { paystack, call } = setup({ tiers: TIERS });
+  const res = await init(call, { tierId: 'group3', name: '  Ada Obi ' });
+  assert.equal(res.status, 200);
+  const sent = paystack.calls.initialize[0];
+  assert.equal(sent.amount, 3750000);
+  assert.deepEqual(sent.metadata, { tier_id: 'group3', ticket_type: 'Group of 3', admits: 3, name: 'Ada Obi' });
+  assert.match(sent.reference, /^OOO_group3_[0-9a-f]{24}$/);
+});
+
+test('old tickets are no longer sold', async () => {
+  const { paystack, call } = setup({ tiers: TIERS });
+  for (const tierId of ['standard', 'couple']) {
+    const res = await init(call, { tierId });
+    assert.equal(res.status, 400);
+    assert.equal((await res.json()).error, 'unknown_tier');
+  }
+  assert.equal(paystack.calls.initialize.length, 0);
+});
+
+test('an order made with an old ticket still verifies at its old price', async () => {
+  const ref = 'OOO_couple_3aae53b5cd70b43f4e64b8bc';
+  const { store, call } = setup({
+    tiers: TIERS,
+    paystack: { verifyData: (r) => ({ status: 'success', reference: r, amount: 3000000, currency: 'NGN' }) }
+  });
+  await store.put(orderKey(ref), { reference: ref, tierId: 'couple', tierName: 'Couple Ticket', name: 'Ada', email: 'ada@example.com', amountKobo: 3000000, currency: 'NGN', utm: {}, status: 'pending', pass: null });
+  const out = await (await verify(call, ref)).json();
+  assert.equal(out.status, 'issued');
+  assert.equal(out.pass.tier, 'Couple Ticket');
 });
 
 test('wrong webhook signature is rejected and issues no pass', async () => {

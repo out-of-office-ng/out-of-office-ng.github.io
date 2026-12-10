@@ -8,9 +8,9 @@
   let open = null;
   const questions = [
     { question: 'What is Out of Office?', answer: 'Out of Office is for anyone who wants to step outside their usual routine, discover new interests, build genuine connections, express themselves freely, or enjoy life beyond the everyday.' },
-    { question: 'When and where is the next one?', answer: `The next edition is planned for ${NEXT_EVENT.when}. The exact date and venue are still to be announced.` },
-    { question: 'Can I buy a pass yet?', answer: `Yes. Passes for 0x04 are on sale: Standard ${naira(TIERS.standard.amountKobo)}, Couple ${naira(TIERS.couple.amountKobo)}.` },
-    { question: 'What should I bring, and how do I get there?', answer: 'The programme, what to bring and any transport details will be shared once the venue is confirmed. Previous editions do not confirm the plans for 0x04.' },
+    { question: 'When and where is the next one?', answer: `${NEXT_EVENT.when}, at ${NEXT_EVENT.venueFull}. Only 30 seats.` },
+    { question: 'Can I buy a pass yet?', answer: `Yes. Passes for 0x04 are on sale: Single ${naira(TIERS.single.amountKobo)} (1 person), Double ${naira(TIERS.double.amountKobo)} (2 people), Group of 3 ${naira(TIERS.group3.amountKobo)} (3 people). The Paystack fee is added at checkout. Only 30 seats.` },
+    { question: 'What should I bring, and how do I get there?', answer: `The venue is ${NEXT_EVENT.venueFull}. The programme and what to bring will be shared before the day. Previous editions do not confirm the plans for 0x04.` },
     { question: 'Refunds and transfers', answer: 'Passes are not refundable. You can pass yours on to a friend: tell us their name before the event, on Instagram at @outofoffice_ng.' },
   ];
 </script>
@@ -19,10 +19,10 @@
   <div class="next-inner">
     <div class="next-intro">
       <p class="eyebrow">WHAT WE KNOW ABOUT 0x04</p>
-      <h2 id="next-event-title">20 December is the plan.<br />The details are coming.</h2>
+      <h2 id="next-event-title">Sunday 20 December, 5PM.<br />{NEXT_EVENT.venueShort}.</h2>
       <p class="case-link"><a href="./case.html">Can't wait? Try Case File #1, a small taste of Games Day &rarr;</a></p>
       <p class="event-date">{NEXT_EVENT.code} <span aria-hidden="true">·</span> {NEXT_EVENT.when}</p>
-      <p class="intro">Date, venue, programme and passes will be announced here.</p>
+      <p class="intro">{NEXT_EVENT.venueFull}. Only 30 seats.</p>
     </div>
     <div class="faq">
       <h3>Before you switch off.</h3>
