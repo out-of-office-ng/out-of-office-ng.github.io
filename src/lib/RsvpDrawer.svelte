@@ -7,6 +7,7 @@
   import { savedUtm } from './utm.js';
   import { CHECKOUT_DOWN, requestCheckout, fetchPass } from './rsvpApi.js';
   import { SALES_MODE, NEXT_EVENT } from './sales.js';
+  import { ticketFromRef, firstName, directionsUrl, icsText, shareText, SHARE_URL } from './youreIn.js';
 
   const salesOpen = SALES_MODE === 'open';
 
@@ -103,6 +104,41 @@
     copiedTimer = setTimeout(() => (copied = false), 1800);
   }
 
+  // "You're in" actions after payment.
+  $: inTicket = confirmedPass ? ticketFromRef(confirmedPass.ref) : null;
+  $: ticketArt = inTicket ? `${import.meta.env.BASE_URL}email/ticket-${inTicket.art}.png` : null;
+  let shared = false;
+  let sharedTimer;
+  onDestroy(() => clearTimeout(sharedTimer));
+
+  function addToCalendar() {
+    const blob = new Blob([icsText({ code: confirmedPass?.code })], { type: 'text/calendar;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'open-canvas-movie-night.ics';
+    document.body.append(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 2000);
+  }
+
+  async function shareWithFriend() {
+    const text = shareText();
+    try {
+      if (navigator.share) {
+        await navigator.share({ title: 'Open Canvas Movie Night', text, url: SHARE_URL });
+        return;
+      }
+    } catch (err) {
+      if (err?.name === 'AbortError') return;
+    }
+    await navigator.clipboard?.writeText(`${text} ${SHARE_URL}`).catch(() => {});
+    shared = true;
+    clearTimeout(sharedTimer);
+    sharedTimer = setTimeout(() => (shared = false), 1800);
+  }
+
   function resetAndClose() {
     step = 1;
     confirmedPass = null;
@@ -138,29 +174,40 @@
       <div class="sheet-header">
         <div>
           <span class="badge">OOO 0x04 · 20 DECEMBER</span>
-          <h2 id="sheet-title" class="sheet-title">{salesOpen ? 'Claim Event Pass' : '0x04 status'}</h2>
+          <h2 id="sheet-title" class="sheet-title">{confirmedPass && step === 3 ? 'Your pass' : salesOpen ? 'Claim Event Pass' : '0x04 status'}</h2>
         </div>
         <button class="close-btn" on:click={resetAndClose} aria-label="Close sheet">&times;</button>
       </div>
 
       <div class="sheet-body">
         {#if confirmedPass && step === 3}
-          <div class="step-pane">
-            <div class="pass-ticket">
-              <div class="ticket-top">
-                <span class="t-badge">LAGOS OOO PASS</span>
-                <span class="t-code">{confirmedPass.code}</span>
+          <div class="step-pane youre-in">
+            {#if ticketArt}
+              <img class="in-art" src={ticketArt} width="1080" height="1528" alt={`You got the ticket: ${inTicket.label}, admits ${inTicket.admits}. Sun 20 Dec, 5PM, Sabo, Yaba.`} />
+            {/if}
+            <p class="in-eyebrow">PAYMENT CONFIRMED</p>
+            <h3 class="in-title">You're in, {firstName(confirmedPass.name)}.</h3>
+            <p class="in-lede">
+              Your {inTicket ? inTicket.label : confirmedPass.tier} pass for Open Canvas Movie Night is confirmed.
+              Your ticket and QR code are on their way to your email.
+            </p>
+            <div class="in-ticket">
+              <div class="in-row">
+                <span>{inTicket ? `ADMIT ${inTicket.admits} · ${inTicket.label.toUpperCase()}` : confirmedPass.tier.toUpperCase()}</span>
+                <span>{confirmedPass.code}</span>
               </div>
-              <div class="ticket-name">{confirmedPass.name}</div>
-              <div class="ticket-meta">
-                <div><span>TIER:</span> {confirmedPass.tier}</div>
-                <div><span>REF:</span> {confirmedPass.ref}</div>
-                <div><span>ISSUED:</span> {new Date(confirmedPass.issuedAt).toLocaleDateString()}</div>
-              </div>
+              <div>SUN 20 DEC · 5PM TO 10PM</div>
+              <div>PAINTING 5:30PM · MOVIE 7:30PM</div>
+              <div>{NEXT_EVENT.venueShort.toUpperCase()}</div>
+              <div class="in-ref">REF {confirmedPass.ref}</div>
             </div>
-
+            <div class="in-actions">
+              <a class="primary-btn in-link" href={directionsUrl()} target="_blank" rel="noopener noreferrer">Get directions</a>
+              <button class="sec-btn" on:click={addToCalendar}>Add to calendar</button>
+              <button class="sec-btn" on:click={shareWithFriend}>{shared ? 'Link copied ✓' : 'Send a friend the link'}</button>
+            </div>
             <div class="btn-row">
-              <button class="sec-btn" on:click={copyPassInfo}>{copied ? 'Copied ✓' : 'Copy Pass Data'}</button>
+              <button class="sec-btn" on:click={copyPassInfo}>{copied ? 'Copied ✓' : 'Copy pass details'}</button>
               <button class="primary-btn" on:click={resetAndClose}>Done</button>
             </div>
           </div>
@@ -523,38 +570,20 @@
     transform: translateY(1px);
   }
 
-  .pass-ticket {
-    background: linear-gradient(135deg, #00bfff 0%, #fc9ce0 100%);
-    color: #fff;
-    padding: 1.5rem;
-    border-radius: 14px;
-    display: flex;
-    flex-direction: column;
-    gap: 1rem;
-  }
+  .youre-in { gap: 1rem; }
+  .in-art { display: block; width: 100%; max-width: 300px; height: auto; margin: 0 auto; border-radius: 8px; box-shadow: 0 18px 40px -20px rgb(0 0 0 / 0.5); }
+  .in-eyebrow { margin: 0.5rem 0 0; font-size: 0.7rem; font-weight: 700; letter-spacing: 0.14em; color: var(--pink-deep, #b0306a); }
+  .in-title { margin: 0; font: 400 1.9rem/1.15 var(--serif, Georgia, serif); }
+  .in-lede { margin: 0; line-height: 1.6; color: var(--muted, #555); }
+  .in-ticket { background: #f4ee5e; color: #181818; border-radius: 8px; padding: 0.9rem 1rem; font: 700 0.78rem/1.6 "Courier New", ui-monospace, monospace; letter-spacing: 0.04em; }
+  .in-row { display: flex; justify-content: space-between; gap: 0.75rem; flex-wrap: wrap; }
+  .in-ref { font-weight: 400; overflow-wrap: anywhere; opacity: 0.75; }
+  .in-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+  .in-actions > * { flex: 1 1 auto; }
+  .in-link { text-align: center; text-decoration: none; display: inline-flex; align-items: center; justify-content: center; }
 
-  .ticket-top {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    font-size: 0.75rem;
-    font-weight: 700;
-  }
 
-  .ticket-name {
-    font-family: "Permanent Marker", cursive;
-    font-size: 1.5rem;
-  }
 
-  .ticket-meta {
-    display: flex;
-    flex-direction: column;
-    gap: 0.3rem;
-    font-size: 0.8rem;
-  }
 
-  .ticket-meta span {
-    font-weight: 700;
-    opacity: 0.8;
-  }
+
 </style>
