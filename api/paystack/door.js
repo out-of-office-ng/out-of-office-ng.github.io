@@ -17,6 +17,8 @@ export function admitsOf(order) {
 function doorRow(order) {
   return {
     code: order.pass.code,
+    // The number in the ticket email (from the mailer), once it has been sent.
+    ticketNo: typeof order.ticket_no === 'string' ? order.ticket_no : null,
     name: order.name,
     ticket: order.tierName,
     admits: admitsOf(order),
@@ -38,13 +40,16 @@ export async function listPasses(store) {
   return { totals, passes: rows };
 }
 
-const CODE_RE = /^OOO-LOS-\d{6}$/;
+// The pass code (OOO-LOS-123456) or the ticket number from the email (e.g. OC-007).
+const CODE_RE = /^[A-Z0-9][A-Z0-9-]{1,31}$/;
 
 // Returns { httpStatus, body }. people defaults to everyone not yet let in.
 export async function checkIn(store, { code, people, now = new Date() }) {
   const wanted = typeof code === 'string' ? code.trim().toUpperCase() : '';
   if (!CODE_RE.test(wanted)) return { httpStatus: 400, body: { error: 'bad_code' } };
-  const order = (await issuedOrders(store)).find((o) => o.pass.code === wanted);
+  const orders = await issuedOrders(store);
+  const order = orders.find((o) => o.pass.code === wanted)
+    ?? orders.find((o) => typeof o.ticket_no === 'string' && o.ticket_no.trim().toUpperCase() === wanted);
   if (!order) return { httpStatus: 404, body: { error: 'unknown_code' } };
 
   const row = doorRow(order);

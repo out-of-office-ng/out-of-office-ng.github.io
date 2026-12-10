@@ -11,6 +11,7 @@ import { orderKey } from '../api/paystack/orders.js';
 const store = createMemoryStore();
 const add = (ref, tierId, tierName, code, name) => store.put(orderKey(ref), { reference: ref, tierId, tierName, name, email: 'x@example.com', status: 'issued', pass: { code } });
 await add('a', 'group3', 'Group of 3', 'OOO-LOS-333333', 'Ada Obi');
+await store.put(orderKey('c'), { reference: 'c', tierId: 'double', tierName: 'Double', name: 'Chidi Eze', email: 'x@example.com', status: 'issued', pass: { code: 'OOO-LOS-222222' }, ticket_no: 'OC-002' });
 await add('b', 'single', 'Single', 'OOO-LOS-111111', '<img src=x onerror="window.__xss=1">');
 const env = { PAYSTACK_SECRET_KEY: 'x', ADMIN_TOKEN: 'door-test-token' };
 const server = http.createServer(async (req, res) => {
@@ -33,24 +34,28 @@ try {
     await p.getByLabel('Admin token').fill('door-test-token');
     await p.getByRole('button', { name: 'Open' }).click();
     await p.locator('#list li').first().waitFor();
-    assert.equal(await p.locator('#list li').count(), 2);
-    assert.match(await p.locator('#totals').innerText(), /0 of 4 people in · 2 passes/);
+    assert.equal(await p.locator('#list li').count(), 3);
+    assert.match(await p.locator('#totals').innerText(), /0 of 6 people in · 3 passes/);
     assert.equal(await p.evaluate(() => window.__xss), undefined, 'a name is never run as HTML');
     assert.equal(await p.locator('#list img').count(), 0);
     await p.locator('li', { hasText: 'Ada Obi' }).getByRole('button', { name: 'Let in 3' }).click();
     await p.locator('#msg', { hasText: 'Let in 3: Ada Obi' }).waitFor();
-    assert.match(await p.locator('#totals').innerText(), /3 of 4 people in/);
+    assert.match(await p.locator('#totals').innerText(), /3 of 6 people in/);
     assert.equal(await p.locator('li', { hasText: 'Ada Obi' }).getByRole('button').isDisabled(), true);
-    await p.getByLabel('Pass code').fill('ooo-los-333333');
+    await p.getByLabel('Ticket number or pass code').fill('ooo-los-333333');
     await p.getByRole('button', { name: 'Let in', exact: true }).click();
     await p.locator('#msg', { hasText: 'Already let in' }).waitFor();
-    await p.getByLabel('Search name or code').fill('111111');
+    await p.getByLabel('Ticket number or pass code').fill('oc-002');
+    await p.getByRole('button', { name: 'Let in', exact: true }).click();
+    await p.locator('#msg', { hasText: 'Let in 2: Chidi Eze' }).waitFor();
+    assert.match(await p.locator('li', { hasText: 'Chidi Eze' }).innerText(), /OC-002/);
+    await p.getByLabel('Search name, ticket number or code').fill('111111');
     assert.equal(await p.locator('#list li').count(), 1);
     assert.equal(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true, 'no sideways scroll');
     assert.deepEqual(errs, []);
     console.log('ok door page', width);
     // reset for the next width
-    const o = await store.get(orderKey('a')); delete o.admitted; await store.put(orderKey('a'), o);
+    for (const k of ['a', 'c']) { const o = await store.get(orderKey(k)); delete o.admitted; await store.put(orderKey(k), o); }
     await p.close();
   }
 } finally { await b.close(); server.close(); }

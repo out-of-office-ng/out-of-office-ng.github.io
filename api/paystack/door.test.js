@@ -17,7 +17,7 @@ function order(ref, { tierId, tierName, code, name, status = 'issued', ...rest }
 async function setup(env = ENV) {
   const store = createMemoryStore();
   await store.put(orderKey('OOO_single_a'), order('OOO_single_a', { tierId: 'single', tierName: 'Single', code: 'OOO-LOS-111111', name: 'Zainab Bello' }));
-  await store.put(orderKey('OOO_group3_b'), order('OOO_group3_b', { tierId: 'group3', tierName: 'Group of 3', code: 'OOO-LOS-333333', name: 'ada Obi' }));
+  await store.put(orderKey('OOO_group3_b'), order('OOO_group3_b', { tierId: 'group3', tierName: 'Group of 3', code: 'OOO-LOS-333333', name: 'ada Obi', ticket_no: 'OC-007', emailed: true }));
   await store.put(orderKey('OOO_couple_c'), order('OOO_couple_c', { tierId: 'couple', tierName: 'Couple Ticket', code: 'OOO-LOS-222222', name: 'Chidi Eze' }));
   await store.put(orderKey('OOO_double_d'), order('OOO_double_d', { tierId: 'double', tierName: 'Double', name: 'Pending Person', status: 'pending' }));
   const call = (path, init = {}) => handle(new Request(`${BASE}${path}`, init), env, { paystack: {}, store });
@@ -70,9 +70,23 @@ test('a group can come in parts, but never more than the pass admits', async () 
   assert.equal((await checkin({ code: 'OOO-LOS-333333', people: 1 })).status, 409);
 });
 
+test('the ticket number from the email checks in the same pass', async () => {
+  const { checkin, call } = await setup();
+  const list = (await (await call('/admin/passes', { headers: AUTH })).json()).passes;
+  assert.equal(list.find((p) => p.code === 'OOO-LOS-333333').ticketNo, 'OC-007');
+  assert.equal(list.find((p) => p.code === 'OOO-LOS-111111').ticketNo, null);
+  const res = await checkin({ code: ' oc-007 ', people: 1 });
+  assert.equal(res.status, 200);
+  assert.equal((await res.json()).pass.code, 'OOO-LOS-333333');
+  const byCode = await checkin({ code: 'OOO-LOS-333333' });
+  assert.equal((await byCode.json()).pass.admitted, 3, 'the same pass, whichever number is typed');
+  assert.equal((await checkin({ code: 'OC-999' })).status, 404);
+});
+
 test('bad input is refused and changes nothing', async () => {
   const { checkin, store } = await setup();
-  assert.equal((await checkin({ code: 'OOO-LOS-12' })).status, 400);
+  assert.equal((await checkin({ code: 'OOO LOS 12' })).status, 400);
+  assert.equal((await checkin({ code: '' })).status, 400);
   assert.equal((await checkin({ code: 'OOO-LOS-999999' })).status, 404);
   assert.equal((await checkin({ code: 'OOO-LOS-111111', people: 0 })).status, 400);
   assert.equal((await checkin({ code: 'OOO-LOS-111111', people: 1.5 })).status, 400);

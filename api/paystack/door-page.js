@@ -44,11 +44,11 @@ export const DOOR_PAGE = `<!doctype html>
   <section id="door" hidden>
     <div id="msg" class="msg" role="status" aria-live="polite" hidden></div>
     <form id="bycode">
-      <input id="code" autocomplete="off" autocapitalize="characters" placeholder="Pass code, e.g. OOO-LOS-123456" aria-label="Pass code">
+      <input id="code" autocomplete="off" autocapitalize="characters" placeholder="Ticket no. or pass code" aria-label="Ticket number or pass code">
       <button>Let in</button>
     </form>
     <div class="bar">
-      <input id="search" type="search" placeholder="Search name or code" aria-label="Search name or code">
+      <input id="search" type="search" placeholder="Search name, ticket no. or code" aria-label="Search name, ticket number or code">
       <button id="refresh" class="secondary" type="button">Refresh</button>
       <button id="logout" class="secondary" type="button">Lock</button>
     </div>
@@ -66,8 +66,8 @@ export const DOOR_PAGE = `<!doctype html>
 
   const ERRORS = {
     unauthorised: 'Wrong admin token.',
-    unknown_code: 'No paid pass has that code.',
-    bad_code: 'A pass code looks like OOO-LOS-123456.',
+    unknown_code: 'No paid pass has that ticket number or code.',
+    bad_code: 'Type the ticket number (e.g. OC-007) or the pass code (OOO-LOS-123456).',
     already_checked_in: 'Already let in. Everyone on this pass is inside.',
     too_many_people: 'That is more people than this pass has left.'
   };
@@ -99,7 +99,7 @@ export const DOOR_PAGE = `<!doctype html>
     const list = $('list');
     list.replaceChildren();
     for (const p of passes) {
-      if (q && !(String(p.name).toLowerCase().includes(q) || p.code.toLowerCase().includes(q))) continue;
+      if (q && !(String(p.name).toLowerCase().includes(q) || p.code.toLowerCase().includes(q) || String(p.ticketNo || '').toLowerCase().includes(q))) continue;
       const left = p.admits - p.admitted;
       const li = document.createElement('li');
       if (left <= 0) li.className = 'done';
@@ -110,7 +110,7 @@ export const DOOR_PAGE = `<!doctype html>
       name.textContent = p.name;
       const meta = document.createElement('div');
       meta.className = 'meta';
-      meta.textContent = p.ticket + ' · ' + p.code;
+      meta.textContent = p.ticket + ' · ' + (p.ticketNo ? p.ticketNo + ' · ' : '') + p.code;
       who.append(name, meta);
       const count = document.createElement('span');
       count.className = 'count';
