@@ -17,3 +17,8 @@ id = "2dc7b590201c4190ae65e4cb1432d21d"
 ALLOWED_ORIGIN = "https://out-of-office-ng.github.io"
 # Where Paystack sends the visitor after paying. TODO(owner): the live site URL.
 PAYSTACK_CALLBACK_URL = "https://out-of-office-ng.github.io/"
+
+# Worker logs stay on. Without this block a deploy turns them off, because
+# wrangler overrides the dashboard's setting with this file (10 Dec 2026).
+[observability.logs]
+enabled = true

@@ -26,7 +26,7 @@ The code is ready. Going live is only keys, the webhook URL and the sales switch
 4. **Set the site's public key:** in the GitHub repo secret `VITE_PAYSTACK_PUBLIC_KEY`, paste the **live** public key (`pk_live_…`). Set the repo variable/secret `VITE_PAY_API_BASE` to the Worker URL from step 3, then redeploy the site.
 5. **Set the webhook URL in the Paystack dashboard** (Settings → API & Webhooks): `https://ooo-pay.<account>.workers.dev/pay/webhook`.
 6. **Set the origin and callback in `wrangler.toml`:** `ALLOWED_ORIGIN` = the live site origin; `PAYSTACK_CALLBACK_URL` = the live site URL. Redeploy the Worker.
-7. **Prices: done.** `api/paystack/tiers.js` already holds the confirmed prices: Standard Ticket 1,500,000 kobo (₦15,000), Couple Ticket 3,000,000 kobo (₦30,000), confirmed by J03 on 2 Dec 2026 (kobo: ₦1 = 100). Change them only on J03's word, and never copy 0x03 values.
+7. **Prices: done.** `api/paystack/tiers.js` already holds the confirmed prices: Single 1,250,000 kobo (₦12,500, admits 1), Double 2,500,000 kobo (₦25,000, admits 2), Group of 3 3,750,000 kobo (₦37,500, admits 3), confirmed by J03 on 10 Dec 2026 (kobo: ₦1 = 100). They replace Standard ₦15,000 and Couple ₦30,000 (2 Dec 2026), which stay in `LEGACY_TIERS` only so orders already made with them still verify. Change them only on J03's word, and never copy 0x03 values.
 8. **Flip the sales switch:** in `src/lib/sales.js`, set `SALES_MODE = 'open'` (only on J03's word). Rebuild and redeploy the site.
 
 Before step 8, run a real test payment with a **test** key set in the same steps (`sk_test_…` / `pk_test_…`), check the pass appears, then switch to live keys.

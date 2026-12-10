@@ -1,9 +1,13 @@
 // Deep link to the 0x04 pass section. Two forms work:
-//   /?tier=standard#pass   (preferred: the query comes before the hash)
-//   /#pass?tier=couple     (the query is read from the hash)
+//   /?tier=single#pass     (preferred: the query comes before the hash)
+//   /#pass?tier=double     (the query is read from the hash)
 // tier is optional. An unknown or missing tier means no preselection.
+// Links shared before 10 Dec 2026 still work: standard opens single, couple opens double.
 // Payment never leaves the site here: the sheet still goes through the ooo-pay Worker.
-export const PASS_TIER_IDS = ['standard', 'couple'];
+export const PASS_TIER_IDS = ['single', 'double', 'group3'];
+export const LEGACY_PASS_TIER_IDS = { standard: 'single', couple: 'double' };
+
+const known = (id) => (PASS_TIER_IDS.includes(id) ? id : Object.hasOwn(LEGACY_PASS_TIER_IDS, id ?? '') ? LEGACY_PASS_TIER_IDS[id] : null);
 
 // Returns null when the URL is not a pass link. Otherwise { tier }, where tier
 // is a known tier id or null. A valid tier in the hash wins over the query.
@@ -15,7 +19,7 @@ export function parsePassLink(hash = '', search = '') {
 
   const fromHash = cut === -1 ? null : new URLSearchParams(fragment.slice(cut + 1)).get('tier');
   const fromSearch = new URLSearchParams(search.replace(/^\?/, '')).get('tier');
-  const tier = [fromHash, fromSearch].find((id) => PASS_TIER_IDS.includes(id)) ?? null;
+  const tier = [fromHash, fromSearch].map(known).find(Boolean) ?? null;
   return { tier };
 }
 

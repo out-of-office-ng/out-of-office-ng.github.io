@@ -3,13 +3,21 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { parsePassLink, passLinkAction } from './passLink.js';
 
-test('query before hash: /?tier=standard#pass', () => {
-  assert.deepEqual(parsePassLink('#pass', '?tier=standard'), { tier: 'standard' });
-  assert.deepEqual(parsePassLink('#pass', '?tier=couple'), { tier: 'couple' });
+test('query before hash: /?tier=single#pass', () => {
+  assert.deepEqual(parsePassLink('#pass', '?tier=single'), { tier: 'single' });
+  assert.deepEqual(parsePassLink('#pass', '?tier=double'), { tier: 'double' });
+  assert.deepEqual(parsePassLink('#pass', '?tier=group3'), { tier: 'group3' });
 });
 
-test('query inside the hash: /#pass?tier=couple', () => {
-  assert.deepEqual(parsePassLink('#pass?tier=couple', ''), { tier: 'couple' });
+test('query inside the hash: /#pass?tier=double', () => {
+  assert.deepEqual(parsePassLink('#pass?tier=double', ''), { tier: 'double' });
+});
+
+test('old links map to the new tickets: standard -> single, couple -> double', () => {
+  assert.deepEqual(parsePassLink('#pass', '?tier=standard'), { tier: 'single' });
+  assert.deepEqual(parsePassLink('#pass', '?tier=couple'), { tier: 'double' });
+  assert.deepEqual(parsePassLink('#pass?tier=couple', ''), { tier: 'double' });
+  assert.deepEqual(parsePassLink('#pass?tier=hasOwnProperty', ''), { tier: null });
 });
 
 test('plain #pass has no tier', () => {
@@ -20,12 +28,12 @@ test('unknown or empty tier means no preselection', () => {
   assert.deepEqual(parsePassLink('#pass', '?tier=vip'), { tier: null });
   assert.deepEqual(parsePassLink('#pass?tier=', ''), { tier: null });
   assert.deepEqual(parsePassLink('#pass?tier=__proto__', ''), { tier: null });
-  assert.deepEqual(parsePassLink('#pass?tier=Standard', ''), { tier: null }, 'tier ids are exact');
+  assert.deepEqual(parsePassLink('#pass?tier=Single', ''), { tier: null }, 'tier ids are exact');
 });
 
 test('a valid tier in the hash wins; a bad hash tier falls back to the query', () => {
-  assert.deepEqual(parsePassLink('#pass?tier=couple', '?tier=standard'), { tier: 'couple' });
-  assert.deepEqual(parsePassLink('#pass?tier=vip', '?tier=standard'), { tier: 'standard' });
+  assert.deepEqual(parsePassLink('#pass?tier=double', '?tier=single'), { tier: 'double' });
+  assert.deepEqual(parsePassLink('#pass?tier=vip', '?tier=group3'), { tier: 'group3' });
 });
 
 test('other hashes are not pass links', () => {
@@ -36,7 +44,7 @@ test('other hashes are not pass links', () => {
 });
 
 test('open sales: the link scrolls and opens the sheet with the tier', () => {
-  assert.deepEqual(passLinkAction({ tier: 'couple' }, true), { scroll: true, openSheet: true, tier: 'couple' });
+  assert.deepEqual(passLinkAction({ tier: 'double' }, true), { scroll: true, openSheet: true, tier: 'double' });
   assert.deepEqual(passLinkAction({ tier: null }, true), { scroll: true, openSheet: true, tier: null });
 });
 
