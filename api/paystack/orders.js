@@ -106,7 +106,12 @@ export function amountOk(data, order, tier) {
 export async function verifyAndIssue({ reference, paystack, store, tiers, meta }) {
   const order = typeof reference === 'string' ? await store.get(orderKey(reference)) : null;
   if (!order) return { httpStatus: 404, body: { error: 'unknown_reference' } };
-  if (order.status === 'issued') return { httpStatus: 200, body: { status: 'issued', pass: order.pass } };
+  if (order.status === 'issued') {
+    // The email's ticket number (e.g. OC-001), once the mailer has sent it, so the
+    // "You're in" screen can show the same number as the email.
+    const ticketNo = typeof order.ticket_no === 'string' && /^[A-Z0-9-]{1,20}$/.test(order.ticket_no) ? order.ticket_no : null;
+    return { httpStatus: 200, body: { status: 'issued', pass: order.pass, ...(ticketNo ? { ticket_no: ticketNo } : {}) } };
+  }
 
   const res = await paystack.verify(reference);
   if (!res.ok || res.json?.status !== true) return { httpStatus: 502, body: { error: 'verify_failed' } };

@@ -318,3 +318,17 @@ test('wrong currency is refused even when the fee amount is right', async () => 
   assert.equal((await res.json()).error, 'amount_mismatch');
   assert.equal((await store.get(orderKey(ref))).status, 'pending');
 });
+
+test('verify returns the email ticket number once the mailer has saved it', async () => {
+  const { store, call } = setup();
+  const ref = await startOrder(call);
+  const first = await (await verify(call, ref)).json();
+  assert.equal(first.status, 'issued');
+  assert.equal('ticket_no' in first, false, 'no number before the email is sent');
+  await store.put(orderKey(ref), { ...(await store.get(orderKey(ref))), emailed: true, ticket_no: 'OC-014' });
+  const again = await (await verify(call, ref)).json();
+  assert.equal(again.ticket_no, 'OC-014');
+  assert.equal(again.pass.code, first.pass.code);
+  await store.put(orderKey(ref), { ...(await store.get(orderKey(ref))), ticket_no: '<b>x</b>' });
+  assert.equal('ticket_no' in (await (await verify(call, ref)).json()), false, 'a malformed number is not returned');
+});

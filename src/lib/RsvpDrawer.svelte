@@ -28,6 +28,9 @@
   let attendeeEmail = '';
   // The pass is shown only from the server's answer (/pay/verify). Never built here.
   let confirmedPass = null;
+  // The email's ticket number (OC-…): the mailer assigns it in the background, so
+  // it may arrive a few seconds after the pass. null = still coming, '' = gave up.
+  let ticketNo = null;
   let paying = false;
   // Set when the drawer opens on a Paystack return URL (?reference= or ?trxref=).
   let returnReference = null;
@@ -37,9 +40,6 @@
   let nameError = false;
   let emailError = false;
   let checkoutError = '';
-  let copied = false;
-  let copiedTimer;
-  onDestroy(() => clearTimeout(copiedTimer));
 
   // Names and prices as confirmed by J03. The server's tiers table
   // (api/paystack/tiers.js) is what actually charges and must match these.
@@ -86,7 +86,9 @@
     const out = await fetchPass(API_BASE, ref);
     if (out.pass) {
       confirmedPass = out.pass;
+      ticketNo = out.ticketNo;
       step = 3;
+      waitForTicketNo(ref);
     } else {
       verifyError = out.error;
     }
@@ -94,19 +96,20 @@
   }
   onMount(checkReturn);
 
-  function copyPassInfo() {
-    if (!confirmedPass) return;
-    const issued = new Date(confirmedPass.issuedAt).toLocaleDateString();
-    const text = `Out of Office Pass #${confirmedPass.code}\nRef: ${confirmedPass.ref}\nHolder: ${confirmedPass.name}\nTier: ${confirmedPass.tier}\nIssued: ${issued}`;
-    navigator.clipboard?.writeText(text);
-    copied = true;
-    clearTimeout(copiedTimer);
-    copiedTimer = setTimeout(() => (copied = false), 1800);
+  // Asks again every 2 s for up to 12 s until the mailer has given the ticket its number.
+  async function waitForTicketNo(ref) {
+    for (let i = 0; i < 6 && !ticketNo && confirmedPass; i++) {
+      await new Promise((resolve) => setTimeout(resolve, 2000));
+      if (!confirmedPass) return;
+      const again = await fetchPass(API_BASE, ref);
+      if (again.ticketNo) ticketNo = again.ticketNo;
+    }
+    if (!ticketNo) ticketNo = '';
   }
+
 
   // "You're in" actions after payment.
   $: inTicket = confirmedPass ? ticketFromRef(confirmedPass.ref) : null;
-  $: ticketArt = inTicket ? `${import.meta.env.BASE_URL}email/ticket-${inTicket.art}.png` : null;
   let shared = false;
   let sharedTimer;
   onDestroy(() => clearTimeout(sharedTimer));
@@ -147,7 +150,7 @@
     paying = false;
     nameError = emailError = false;
     checkoutError = '';
-    copied = false;
+    ticketNo = null;
     onClose();
   }
 </script>
@@ -182,34 +185,29 @@
       <div class="sheet-body">
         {#if confirmedPass && step === 3}
           <div class="step-pane youre-in">
-            {#if ticketArt}
-              <img class="in-art" src={ticketArt} width="1080" height="1528" alt={`You got the ticket: ${inTicket.label}, admits ${inTicket.admits}. Sun 20 Dec, 5PM, Sabo, Yaba.`} />
-            {/if}
             <p class="in-eyebrow">PAYMENT CONFIRMED</p>
             <h3 class="in-title">You're in, {firstName(confirmedPass.name)}.</h3>
-            <p class="in-lede">
-              Your {inTicket ? inTicket.label : confirmedPass.tier} pass for Open Canvas Movie Night is confirmed.
-              Your ticket and QR code are on their way to your email.
-            </p>
-            <div class="in-ticket">
-              <div class="in-row">
-                <span>{inTicket ? `ADMIT ${inTicket.admits} · ${inTicket.label.toUpperCase()}` : confirmedPass.tier.toUpperCase()}</span>
-                <span>{confirmedPass.code}</span>
+            <div class="stub" aria-label="Your ticket">
+              <div class="stub-top">
+                <span>OUT OF OFFICE · 0x04</span>
+                <span class="stub-no" aria-live="polite">{ticketNo ? `NO. ${ticketNo}` : ticketNo === '' ? 'NO. IN YOUR EMAIL' : 'NO. ···'}</span>
               </div>
-              <div>SUN 20 DEC · 5PM TO 10PM</div>
-              <div>PAINTING 5:30PM · MOVIE 7:30PM</div>
-              <div>{NEXT_EVENT.venueShort.toUpperCase()}</div>
-              <div class="in-ref">REF {confirmedPass.ref}</div>
+              <div class="stub-admit">{inTicket ? `ADMIT ${inTicket.admits} · ${inTicket.label.toUpperCase()}` : confirmedPass.tier.toUpperCase()}</div>
+              <div class="stub-line">OPEN CANVAS MOVIE NIGHT</div>
+              <div class="stub-line">SUN 20 DEC · 5PM · MOVIE 7:30PM</div>
+              <div class="stub-foot">
+                <span>{NEXT_EVENT.venueShort.toUpperCase()}</span>
+                <span class="stub-name">{firstName(confirmedPass.name).toUpperCase()}</span>
+              </div>
             </div>
+            <p class="in-lede">Your ticket is on its way to your inbox, with your <strong>QR code for the door</strong>.</p>
+            <p class="in-small">Not there in 2 minutes? Check spam or Promotions.</p>
             <div class="in-actions">
-              <a class="primary-btn in-link" href={directionsUrl()} target="_blank" rel="noopener noreferrer">Get directions</a>
-              <button class="sec-btn" on:click={addToCalendar}>Add to calendar</button>
-              <button class="sec-btn" on:click={shareWithFriend}>{shared ? 'Link copied ✓' : 'Send a friend the link'}</button>
+              <a class="in-btn in-btn-main" href={directionsUrl()} target="_blank" rel="noopener noreferrer">Get directions</a>
+              <button class="in-btn" on:click={addToCalendar}>Add to calendar</button>
+              <button class="in-btn" on:click={shareWithFriend}>{shared ? 'Link copied ✓' : 'Send a friend the link'}</button>
             </div>
-            <div class="btn-row">
-              <button class="sec-btn" on:click={copyPassInfo}>{copied ? 'Copied ✓' : 'Copy pass details'}</button>
-              <button class="primary-btn" on:click={resetAndClose}>Done</button>
-            </div>
+            <p class="in-ref">Payment reference {confirmedPass.ref}</p>
           </div>
         {:else if returnReference}
           <div class="step-pane" role="status">
@@ -570,17 +568,80 @@
     transform: translateY(1px);
   }
 
-  .youre-in { gap: 1rem; }
-  .in-art { display: block; width: 100%; max-width: 300px; height: auto; margin: 0 auto; border-radius: 8px; box-shadow: 0 18px 40px -20px rgb(0 0 0 / 0.5); }
-  .in-eyebrow { margin: 0.5rem 0 0; font-size: 0.7rem; font-weight: 700; letter-spacing: 0.14em; color: var(--pink-deep, #b0306a); }
-  .in-title { margin: 0; font: 400 1.9rem/1.15 var(--serif, Georgia, serif); }
-  .in-lede { margin: 0; line-height: 1.6; color: var(--muted, #555); }
-  .in-ticket { background: #f4ee5e; color: #181818; border-radius: 8px; padding: 0.9rem 1rem; font: 700 0.78rem/1.6 "Courier New", ui-monospace, monospace; letter-spacing: 0.04em; }
-  .in-row { display: flex; justify-content: space-between; gap: 0.75rem; flex-wrap: wrap; }
-  .in-ref { font-weight: 400; overflow-wrap: anywhere; opacity: 0.75; }
-  .in-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; }
-  .in-actions > * { flex: 1 1 auto; }
-  .in-link { text-align: center; text-decoration: none; display: inline-flex; align-items: center; justify-content: center; }
+  .youre-in {
+    gap: 0.9rem;
+    margin: -0.5rem -0.25rem 0;
+    padding: 1.75rem 1.1rem 1.5rem;
+    border-radius: 14px;
+    background: #243e3c;
+    color: #f4f1ea;
+    text-align: center;
+    align-items: center;
+  }
+  .in-eyebrow { margin: 0; font: 700 0.72rem/1.4 "Courier New", ui-monospace, monospace; letter-spacing: 0.2em; color: #f4ee5e; }
+  .in-title { margin: 0 0 0.6rem; font: 400 clamp(1.9rem, 7vw, 2.4rem)/1.1 var(--serif, Georgia, serif); color: #f4f1ea; }
+  .stub {
+    position: relative;
+    width: min(100%, 390px);
+    padding: 1rem 1.25rem 0.9rem;
+    background: #f4ee5e;
+    color: #181818;
+    border-radius: 6px;
+    rotate: -1.5deg;
+    box-shadow: 0 14px 30px -14px rgb(0 0 0 / 0.55);
+    text-align: left;
+    font: 700 0.8rem/1.5 "Courier New", ui-monospace, monospace;
+    letter-spacing: 0.06em;
+  }
+  /* The notches of a ticket stub, cut in the panel colour. */
+  .stub::before, .stub::after {
+    content: '';
+    position: absolute;
+    top: 46%;
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    background: #243e3c;
+  }
+  .stub::before { left: -9px; }
+  .stub::after { right: -9px; }
+  .stub-top { display: flex; justify-content: space-between; gap: 0.75rem; font-size: 0.68rem; font-weight: 400; }
+  .stub-no { white-space: nowrap; font-weight: 700; }
+  .stub-admit { margin: 0.35rem 0 0.4rem; font-size: clamp(1.35rem, 6vw, 1.75rem); line-height: 1.15; letter-spacing: 0.04em; }
+  .stub-line { font-size: 0.82rem; }
+  .stub-foot {
+    display: flex;
+    justify-content: space-between;
+    gap: 0.75rem;
+    margin-top: 0.7rem;
+    padding-top: 0.6rem;
+    border-top: 2px dashed rgb(24 24 24 / 0.35);
+    font-size: 0.68rem;
+    font-weight: 400;
+  }
+  .stub-name { overflow-wrap: anywhere; text-align: right; }
+  .in-lede { margin: 0.6rem 0 0; line-height: 1.55; color: #f4f1ea; }
+  .in-lede strong { color: #f4ee5e; font-weight: 600; }
+  .in-small { margin: 0; font-size: 0.82rem; color: rgb(244 241 234 / 0.72); }
+  .in-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.6rem; margin-top: 0.4rem; }
+  .in-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0.8rem 1.2rem;
+    border: 1px solid rgb(244 241 234 / 0.55);
+    border-radius: 999px;
+    background: transparent;
+    color: #f4f1ea;
+    font: 600 0.95rem/1 var(--sans, system-ui, sans-serif);
+    text-decoration: none;
+    cursor: pointer;
+  }
+  .in-btn:hover { border-color: #f4f1ea; }
+  .in-btn:focus-visible { outline: 2px solid #f4ee5e; outline-offset: 3px; }
+  .in-btn-main { background: #f4ee5e; border-color: #f4ee5e; color: #181818; }
+  .in-ref { margin: 0.2rem 0 0; font: 400 0.68rem/1.4 "Courier New", ui-monospace, monospace; color: rgb(244 241 234 / 0.5); overflow-wrap: anywhere; }
+  @media (prefers-reduced-motion: reduce) { .stub { rotate: none; } }
 
 
 

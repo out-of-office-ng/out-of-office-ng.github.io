@@ -24,12 +24,16 @@ export async function requestCheckout(apiBase, payload) {
   }
 }
 
-// Only the server can say the money arrived. Resolves to { pass } when it says issued, else { error }.
+// Only the server can say the money arrived. Resolves to { pass, ticketNo } when it says issued
+// (ticketNo is the email's number, null until the mailer has sent it), else { error }.
 export async function fetchPass(apiBase, reference) {
   try {
     const res = await fetch(`${apiBase}/pay/verify?reference=${encodeURIComponent(reference)}`);
     const data = await res.json().catch(() => ({}));
-    if (res.ok && data.status === 'issued' && data.pass) return { pass: data.pass };
+    if (res.ok && data.status === 'issued' && data.pass) {
+      const ticketNo = typeof data.ticket_no === 'string' && /^[A-Z0-9-]{1,20}$/.test(data.ticket_no) ? data.ticket_no : null;
+      return { pass: data.pass, ticketNo };
+    }
     return { error: VERIFY_MESSAGES[data.error] || VERIFY_FALLBACK };
   } catch {
     return { error: VERIFY_UNREACHABLE };
