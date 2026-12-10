@@ -125,7 +125,6 @@
               </button>
             {/each}
           </div>
-          <div class="seat-note">Only 30 seats</div>
           <button class="claim-btn ui-action" on:click={openPass}>
             Claim {selectedName} Ticket &rarr;
           </button>
@@ -392,14 +391,6 @@
   .tier-selector {
     display: flex;
     gap: 0.4rem;
-  }
-  .seat-note {
-    font-size: 0.75rem;
-    font-weight: 700;
-    letter-spacing: 0.04em;
-    text-transform: uppercase;
-    color: var(--deep, #376a65);
-    text-align: center;
   }
   .tier-btn {
     flex: 1;

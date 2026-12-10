@@ -15,7 +15,5 @@ export const NEXT_EVENT = {
   when: 'Sunday 20 December 2026, 5PM',
   venueShort: '3 Gray Close, Sabo, Yaba',
   venueFull: '3 Gray Close, off St. Agnes Close, by Birrel Avenue, Herbert Macaulay Way, Sabo, Yaba, Lagos',
-  detail: '3 Gray Close, off St. Agnes Close, by Birrel Avenue, Herbert Macaulay Way, Sabo, Yaba, Lagos. Only 30 seats.',
-  // Display copy only: there is no seat counter (J03, 10 Dec 2026).
-  seats: 'Only 30 seats',
+  detail: '3 Gray Close, off St. Agnes Close, by Birrel Avenue, Herbert Macaulay Way, Sabo, Yaba, Lagos.',
 };
