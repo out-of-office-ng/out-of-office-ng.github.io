@@ -4,6 +4,7 @@
   // the viewport, or on first use (the route pages, the drawer, the generator).
   import HeaderBar from './lib/HeaderBar.svelte';
   import Shallows from './lib/Shallows.svelte';
+  import NextEdition from './lib/NextEdition.svelte';
   import ScrollReveal from './lib/ScrollReveal.svelte';
   import LazySection from './lib/LazySection.svelte';
   import { forceMountBelow, holdLazy } from './lib/lazyStore.js';
@@ -86,6 +87,19 @@
     return null;
   }
 
+  // Scroll to a section once every lazy section has loaded, so nothing above it
+  // grows afterwards and pushes it down (a cached visit could load the target
+  // before the sections above it). Gives up waiting after about 3 seconds.
+  async function scrollToSettled(id) {
+    const target = await waitForId(id);
+    for (let i = 0; i < 180 && document.querySelector('.lazy-section.pending'); i++) {
+      await new Promise((resolve) => requestAnimationFrame(resolve));
+    }
+    await tick();
+    target?.scrollIntoView({ behavior: 'instant', block: 'start' });
+    return target;
+  }
+
   // #pass (or #pass?tier=…): scroll to the pass section. Open sales also open the
   // sheet, with the tier preselected. Closed sales only scroll: no checkout from a link.
   async function applyPassLink(link) {
@@ -103,13 +117,11 @@
       await new Promise((resolve) => (window.requestIdleCallback ?? ((cb) => setTimeout(cb, 300)))(() => resolve(), { timeout: 2000 }));
       holdLazy.set(false);
       forceMountBelow.set(true);
-      const target = await waitForId('passes');
-      target?.scrollIntoView({ behavior: 'instant', block: 'start' });
+      await scrollToSettled('passes');
       return;
     }
     forceMountBelow.set(true);
-    const target = await waitForId('passes');
-    target?.scrollIntoView({ behavior: 'instant', block: 'start' });
+    await scrollToSettled('passes');
     if (action.openSheet) {
       presetTier = action.tier ?? 'single';
       presetKey += 1;
@@ -183,6 +195,7 @@
     <Shallows onOpenOooGen={openOooGen} onScrollToContent={scrollToContent} onScrollToArchive={() => { forceMountBelow.set(true); waitForId('past-editions').then((el) => el?.scrollIntoView({ behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' })); }} />
 
     <div id="content-start" tabindex="-1">
+      <NextEdition onOpenDrawer={openDrawer} />
       <ScrollReveal animate={false} let:visible><LazySection load={loadPostcard} props={{ visible }} /></ScrollReveal>
       <LazySection load={loadRisingPhotos} />
       <ScrollReveal><LazySection load={loadEditionArchive} /></ScrollReveal>
