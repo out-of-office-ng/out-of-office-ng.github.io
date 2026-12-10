@@ -1,6 +1,6 @@
 // Core payment logic. A pass is created only here, and only after Paystack's
 // verify API says the money arrived for the right amount and currency.
-import { findTier } from './tiers.js';
+import { findTier, LEGACY_TIERS } from './tiers.js';
 import { sendPurchase } from './meta-events.js';
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -54,7 +54,7 @@ export async function initPayment({ body, paystack, store, tiers, callbackUrl })
     amount: tier.amountKobo,
     currency: tier.currency,
     reference,
-    metadata: { tier_id: tier.id }
+    metadata: { tier_id: tier.id, ticket_type: tier.name, admits: tier.admits ?? 1, name }
   };
   if (callbackUrl) payload.callback_url = callbackUrl;
 
@@ -116,7 +116,8 @@ export async function verifyAndIssue({ reference, paystack, store, tiers, meta }
     return { httpStatus: 402, body: { error: 'payment_not_successful', status: data.status ?? null } };
   }
 
-  const tier = findTier(order.tierId, tiers);
+  // A ticket no longer on sale still verifies at the price it was sold at.
+  const tier = findTier(order.tierId, tiers) ?? findTier(order.tierId, LEGACY_TIERS);
   if (data.reference !== reference || !amountOk(data, order, tier) || data.currency !== order.currency) {
     return { httpStatus: 409, body: { error: 'amount_mismatch' } };
   }

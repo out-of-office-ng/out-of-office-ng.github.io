@@ -4,8 +4,9 @@
 import { VERIFY_UNREACHABLE, VERIFY_FALLBACK, VERIFY_MESSAGES } from './verifyMessages.js';
 
 // Same shape as initPayment makes: OOO_<tier>_<24 hex characters>.
-const REFERENCE_RE = /^OOO_(standard|couple)_[0-9a-f]{24}$/;
-export const REFERENCE_HINT = 'That does not look like a payment reference. It starts with OOO_standard_ or OOO_couple_.';
+// standard and couple are the tickets sold before 10 Dec 2026: their passes still look up.
+const REFERENCE_RE = /^OOO_(single|double|group3|standard|couple)_[0-9a-f]{24}$/;
+export const REFERENCE_HINT = 'That does not look like a payment reference. It starts with OOO_ and the ticket, for example OOO_single_.';
 export const LOOKUP_NOT_SET_UP = 'The pass lookup is not set up yet. Try again later.';
 
 // Returns the trimmed reference, or null when it does not have the expected shape.

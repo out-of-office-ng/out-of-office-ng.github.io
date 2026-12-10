@@ -20,7 +20,7 @@
     <ul>
       <li><strong>Name or alias</strong>, to put on your pass. Required.</li>
       <li><strong>Email address</strong>, to take payment and for Paystack's receipt. Required.</li>
-      <li><strong>Pass choice</strong> (Standard or Couple) and the amount paid, recorded with your order.</li>
+      <li><strong>Pass choice</strong> (Single, Double or Group of 3) and the amount paid, recorded with your order.</li>
       <li><strong>Campaign tags</strong> from the link you came through (for example utm_source=instagram). They are kept in your browser for the session, then sent with your order. We use them only to count which posts lead to sales. They are not sold, and we do not use them for ad targeting on this site.</li>
     </ul>
     <p>Payment details are entered on Paystack's page. We never see or store your card number.</p>
