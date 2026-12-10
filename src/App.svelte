@@ -6,7 +6,7 @@
   import Shallows from './lib/Shallows.svelte';
   import ScrollReveal from './lib/ScrollReveal.svelte';
   import LazySection from './lib/LazySection.svelte';
-  import { forceMountBelow } from './lib/lazyStore.js';
+  import { forceMountBelow, holdLazy } from './lib/lazyStore.js';
   import { SALES_MODE } from './lib/sales.js';
   import { parsePassLink, passLinkAction, PASS_TIER_IDS } from './lib/passLink.js';
   const loadPostcard = () => import('./lib/Postcard.svelte');
@@ -29,8 +29,14 @@
 
   // The drawer also mounts when Paystack sends the visitor back with a reference.
   const hasPaymentReturn = typeof window !== 'undefined' && /[?&](reference|trxref)=/.test(window.location.search);
-  let isDrawerOpen = false;
-  let drawerMounted = hasPaymentReturn;
+  // A ticket link (#/pass, #pass, ?tier=…) opens the sheet straight away, before the
+  // fonts or the sections below the hero load, so the sheet's code is first in line
+  // on a slow phone. The scroll to the pass section happens after, in the background.
+  const startLink = typeof window !== 'undefined' ? parsePassLink(window.location.hash, window.location.search) : null;
+  const startAction = startLink ? passLinkAction(startLink, SALES_MODE === 'open') : null;
+  const openedAtStart = Boolean(startAction?.openSheet);
+  let isDrawerOpen = openedAtStart;
+  let drawerMounted = hasPaymentReturn || openedAtStart;
   $: if (isDrawerOpen) drawerMounted = true;
   let isOooGenOpen = false;
   let oooGenMounted = false;
@@ -39,9 +45,12 @@
   
   // Set by a #pass link (passLink.js) or the ticket card. presetKey changes each time the
   // sheet should take presetTier; a plain open after a link resets it to the default.
-  let presetTier = null;
-  let presetKey = 0;
-  let linkUsed = false;
+  let presetTier = openedAtStart ? startAction.tier ?? 'single' : null;
+  let presetKey = openedAtStart ? 1 : 0;
+  let linkUsed = openedAtStart;
+  // True until the start link's scroll has run, so it does not reopen the sheet.
+  let startLinkPending = openedAtStart;
+  if (openedAtStart) holdLazy.set(true);
   // Tickets.svelte passes the ticket chosen on the card. Other buttons pass a click
   // event or nothing, so only a known ticket id is taken as a preset.
   const openDrawer = (tier) => {
@@ -81,6 +90,23 @@
   // sheet, with the tier preselected. Closed sales only scroll: no checkout from a link.
   async function applyPassLink(link) {
     const action = passLinkAction(link, SALES_MODE === 'open');
+    if (startLinkPending) {
+      // The sheet is already open from the start. Only bring the pass section in
+      // behind it, once the browser is idle, so it does not compete with the sheet.
+      startLinkPending = false;
+      // Wait until the sheet is on screen (on a slow network the CPU is idle while it
+      // downloads, so an idle callback alone fires too early), then for idle time.
+      await loadDrawer().catch(() => {});
+      for (let i = 0; i < 600 && !document.querySelector('.tier-card.active'); i++) {
+        await new Promise((resolve) => requestAnimationFrame(resolve));
+      }
+      await new Promise((resolve) => (window.requestIdleCallback ?? ((cb) => setTimeout(cb, 300)))(() => resolve(), { timeout: 2000 }));
+      holdLazy.set(false);
+      forceMountBelow.set(true);
+      const target = await waitForId('passes');
+      target?.scrollIntoView({ behavior: 'instant', block: 'start' });
+      return;
+    }
     forceMountBelow.set(true);
     const target = await waitForId('passes');
     target?.scrollIntoView({ behavior: 'instant', block: 'start' });
@@ -111,7 +137,7 @@
   }
   onMount(() => {
     // A #hash link may point at a section that is not mounted yet.
-    if (window.location.hash) forceMountBelow.set(true);
+    if (window.location.hash && !openedAtStart) forceMountBelow.set(true);
     const previousRestoration = history.scrollRestoration;
     history.scrollRestoration = 'manual';
     let mounted = true;

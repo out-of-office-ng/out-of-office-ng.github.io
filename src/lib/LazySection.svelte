@@ -2,7 +2,7 @@
   // Mounts a below-the-fold component only when it nears the viewport, so its
   // code is fetched later. `load` returns the dynamic import; `props` is passed on.
   import { onMount } from 'svelte';
-  import { forceMountBelow } from './lazyStore.js';
+  import { forceMountBelow, holdLazy } from './lazyStore.js';
 
   export let load;
   export let props = {};
@@ -10,6 +10,8 @@
   let el;
   let Comp = null;
   let started = false;
+  let near = false;
+  let held = false;
 
   function start() {
     if (started) return;
@@ -18,7 +20,16 @@
   }
 
   onMount(() => {
-    const unsubscribe = forceMountBelow.subscribe((on) => on && start());
+    const unforce = forceMountBelow.subscribe((on) => on && start());
+    // A section that came near while held starts as soon as the hold ends.
+    const unhold = holdLazy.subscribe((on) => {
+      held = on;
+      if (!on && near) start();
+    });
+    const unsubscribe = () => {
+      unforce();
+      unhold();
+    };
     if (typeof IntersectionObserver === 'undefined') {
       start();
       return unsubscribe;
@@ -27,7 +38,8 @@
       (entries) => {
         if (entries.some((e) => e.isIntersecting)) {
           io.disconnect();
-          start();
+          near = true;
+          if (!held) start();
         }
       },
       { rootMargin: '900px 0px' }
