@@ -20,7 +20,6 @@
     <div class="next-intro">
       <p class="eyebrow">WHAT WE KNOW ABOUT 0x04</p>
       <h2 id="next-event-title">Sunday 20 December, 5PM.<br />{NEXT_EVENT.venueShort}.</h2>
-      <p class="case-link"><a href="./case.html">Can't wait? Try Case File #1, a small taste of Games Day &rarr;</a></p>
       <p class="event-date">{NEXT_EVENT.code} <span aria-hidden="true">·</span> {NEXT_EVENT.when}</p>
       <p class="intro">{NEXT_EVENT.venueFull}. Only 30 seats.</p>
     </div>
@@ -62,6 +61,4 @@
   .expanded .indicator { transform: rotate(45deg); }
   .answer { margin: 0; padding: 0 30px 24px 34px; color: var(--muted); font-size: 14px; line-height: 1.8; }
   @media (max-width: 760px) { .next-inner { grid-template-columns: minmax(0, 1fr); gap: 44px; } }
-  .case-link { margin-top: 12px; font-family: "Permanent Marker", cursive; }
-  .case-link a { color: var(--pink-deep); }
 </style>
