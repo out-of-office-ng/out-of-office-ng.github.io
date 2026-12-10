@@ -22,7 +22,7 @@
     const delay = reduced ? 0 : 360;
     ripTimer = setTimeout(() => {
       isRipping = false;
-      onOpenDrawer();
+      onOpenDrawer(selectedTier);
     }, delay);
   }
 </script>

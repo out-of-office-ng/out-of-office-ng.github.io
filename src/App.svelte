@@ -8,7 +8,7 @@
   import LazySection from './lib/LazySection.svelte';
   import { forceMountBelow } from './lib/lazyStore.js';
   import { SALES_MODE } from './lib/sales.js';
-  import { parsePassLink, passLinkAction } from './lib/passLink.js';
+  import { parsePassLink, passLinkAction, PASS_TIER_IDS } from './lib/passLink.js';
   const loadPostcard = () => import('./lib/Postcard.svelte');
   const loadRisingPhotos = () => import('./lib/RisingPhotos.svelte');
   const loadEditionArchive = () => import('./lib/EditionArchive.svelte');
@@ -37,13 +37,19 @@
   $: if (isOooGenOpen) oooGenMounted = true;
   let currentRoute = typeof window !== 'undefined' ? window.location.hash || '#/' : '#/';
   
-  // Set only by a #pass link (passLink.js). presetKey changes each time the
+  // Set by a #pass link (passLink.js) or the ticket card. presetKey changes each time the
   // sheet should take presetTier; a plain open after a link resets it to the default.
   let presetTier = null;
   let presetKey = 0;
   let linkUsed = false;
-  const openDrawer = () => {
-    if (linkUsed) {
+  // Tickets.svelte passes the ticket chosen on the card. Other buttons pass a click
+  // event or nothing, so only a known ticket id is taken as a preset.
+  const openDrawer = (tier) => {
+    if (typeof tier === 'string' && PASS_TIER_IDS.includes(tier)) {
+      presetTier = tier;
+      presetKey += 1;
+      linkUsed = true;
+    } else if (linkUsed) {
       presetTier = 'single';
       presetKey += 1;
       linkUsed = false;
