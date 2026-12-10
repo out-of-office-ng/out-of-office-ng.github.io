@@ -1,4 +1,5 @@
-// Deep link to the 0x04 pass section. Two forms work:
+// Deep link to the 0x04 pass section. The hash can be #pass or #/pass (the form
+// used in emails, like #/about). Two forms work:
 //   /?tier=single#pass     (preferred: the query comes before the hash)
 //   /#pass?tier=double     (the query is read from the hash)
 // tier is optional. An unknown or missing tier means no preselection.
@@ -15,7 +16,7 @@ export function parsePassLink(hash = '', search = '') {
   const fragment = hash.startsWith('#') ? hash.slice(1) : hash;
   const cut = fragment.indexOf('?');
   const name = cut === -1 ? fragment : fragment.slice(0, cut);
-  if (name !== 'pass') return null;
+  if (name !== 'pass' && name !== '/pass' && name !== '/pass/') return null;
 
   const fromHash = cut === -1 ? null : new URLSearchParams(fragment.slice(cut + 1)).get('tier');
   const fromSearch = new URLSearchParams(search.replace(/^\?/, '')).get('tier');

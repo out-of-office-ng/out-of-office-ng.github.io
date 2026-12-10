@@ -20,6 +20,8 @@ const cases = [
   { path: '/#pass?tier=standard', selected: 'Single' }, // old link, mapped
   { path: '/?tier=vip#pass', selected: 'Single' },
   { path: '/#pass', selected: 'Single' },
+  { path: '/#/pass', selected: 'Single' }, // the link in the ticket emails
+  { path: '/#/pass?tier=group3', selected: 'Group of 3' },
 ];
 
 const browser = await chromium.launch(launchOptions);
