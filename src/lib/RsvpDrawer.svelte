@@ -187,18 +187,24 @@
           <div class="step-pane youre-in">
             <p class="in-eyebrow">PAYMENT CONFIRMED</p>
             <h3 class="in-title">You're in, {firstName(confirmedPass.name)}.</h3>
-            <div class="stub" aria-label="Your ticket">
+            <div class="stub-stack" style={`--extra: ${Math.max(0, Math.min(2, (inTicket?.admits ?? 1) - 1))}`}>
+              <!-- One stub per person the ticket admits; only the front one carries the text. -->
+              {#each Array(Math.max(0, Math.min(2, (inTicket?.admits ?? 1) - 1))) as _, i}
+                <div class="stub stub-back" style={`--i: ${i + 1}`} aria-hidden="true"></div>
+              {/each}
+            <div class="stub stub-front" aria-label={`Your ticket, admits ${inTicket?.admits ?? 1}`}>
               <div class="stub-top">
                 <span>OUT OF OFFICE · 0x04</span>
                 <span class="stub-no" aria-live="polite">{ticketNo ? `NO. ${ticketNo}` : ticketNo === '' ? 'NO. IN YOUR EMAIL' : 'NO. ···'}</span>
               </div>
-              <div class="stub-admit">{inTicket ? `ADMIT ${inTicket.admits} · ${inTicket.label.toUpperCase()}` : confirmedPass.tier.toUpperCase()}</div>
+              <div class="stub-admit" class:long={(inTicket?.label.length ?? 0) > 8}>{inTicket ? `ADMIT ${inTicket.admits} · ${inTicket.label.toUpperCase()}` : confirmedPass.tier.toUpperCase()}</div>
               <div class="stub-line">OPEN CANVAS MOVIE NIGHT</div>
               <div class="stub-line">SUN 20 DEC · 5PM · MOVIE 7:30PM</div>
               <div class="stub-foot">
                 <span>{NEXT_EVENT.venueShort.toUpperCase()}</span>
                 <span class="stub-name">{firstName(confirmedPass.name).toUpperCase()}</span>
               </div>
+            </div>
             </div>
             <p class="in-lede">Your ticket is on its way to your inbox, with your <strong>QR code for the door</strong>.</p>
             <p class="in-small">Not there in 2 minutes? Check spam or Promotions.</p>
@@ -580,14 +586,31 @@
   }
   .in-eyebrow { margin: 0; font: 700 0.72rem/1.4 "Courier New", ui-monospace, monospace; letter-spacing: 0.2em; color: #f4ee5e; }
   .in-title { margin: 0 0 0.6rem; font: 400 clamp(1.9rem, 7vw, 2.4rem)/1.1 var(--serif, Georgia, serif); color: #f4f1ea; }
-  .stub {
+  /* Double and Group of 3: the extra stubs fan out behind the front one. */
+  .stub-stack {
     position: relative;
     width: min(100%, 390px);
+    margin: 0.3rem 0 calc(0.4rem + var(--extra, 0) * 8px);
+    rotate: -1.5deg;
+  }
+  /* Double and Group of 3: the extra stubs sit squarely behind the front one,
+     showing only a strip below and to the right, like a neat stack of tickets.
+     .stub.stub-back so this wins over .stub's own position. */
+  .stub.stub-back {
+    position: absolute;
+    inset: 0;
+    background: #d9d23f;
+    translate: calc(var(--i) * 8px) calc(var(--i) * 8px);
+    box-shadow: 0 10px 24px -14px rgb(0 0 0 / 0.6);
+  }
+  .stub.stub-back:nth-of-type(2) { background: #c4bd36; }
+  .stub {
+    position: relative;
+    width: 100%;
     padding: 1rem 1.25rem 0.9rem;
     background: #f4ee5e;
     color: #181818;
     border-radius: 6px;
-    rotate: -1.5deg;
     box-shadow: 0 14px 30px -14px rgb(0 0 0 / 0.55);
     text-align: left;
     font: 700 0.8rem/1.5 "Courier New", ui-monospace, monospace;
@@ -605,10 +628,11 @@
   }
   .stub::before { left: -9px; }
   .stub::after { right: -9px; }
-  .stub-top { display: flex; justify-content: space-between; gap: 0.75rem; font-size: 0.68rem; font-weight: 400; }
+  .stub-top { display: flex; justify-content: space-between; gap: 0.5rem; font-size: clamp(0.6rem, 2.9vw, 0.68rem); font-weight: 400; white-space: nowrap; }
   .stub-no { white-space: nowrap; font-weight: 700; }
-  .stub-admit { margin: 0.35rem 0 0.4rem; font-size: clamp(1.35rem, 6vw, 1.75rem); line-height: 1.15; letter-spacing: 0.04em; }
-  .stub-line { font-size: 0.82rem; }
+  .stub-admit { margin: 0.35rem 0 0.4rem; font-size: clamp(1.1rem, 5.6vw, 1.75rem); line-height: 1.15; letter-spacing: 0.02em; white-space: nowrap; }
+  .stub-admit.long { font-size: clamp(0.95rem, 4.6vw, 1.5rem); }
+  .stub-line { font-size: clamp(0.68rem, 3.3vw, 0.82rem); white-space: nowrap; }
   .stub-foot {
     display: flex;
     justify-content: space-between;
@@ -616,8 +640,9 @@
     margin-top: 0.7rem;
     padding-top: 0.6rem;
     border-top: 2px dashed rgb(24 24 24 / 0.35);
-    font-size: 0.68rem;
+    font-size: clamp(0.6rem, 2.9vw, 0.68rem);
     font-weight: 400;
+    white-space: nowrap;
   }
   .stub-name { overflow-wrap: anywhere; text-align: right; }
   .in-lede { margin: 0.6rem 0 0; line-height: 1.55; color: #f4f1ea; }
@@ -641,7 +666,7 @@
   .in-btn:focus-visible { outline: 2px solid #f4ee5e; outline-offset: 3px; }
   .in-btn-main { background: #f4ee5e; border-color: #f4ee5e; color: #181818; }
   .in-ref { margin: 0.2rem 0 0; font: 400 0.68rem/1.4 "Courier New", ui-monospace, monospace; color: rgb(244 241 234 / 0.5); overflow-wrap: anywhere; }
-  @media (prefers-reduced-motion: reduce) { .stub { rotate: none; } }
+  @media (prefers-reduced-motion: reduce) { .stub-stack { rotate: none; } }
 
 
 
