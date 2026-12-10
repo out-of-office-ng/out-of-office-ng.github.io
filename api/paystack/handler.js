@@ -1,11 +1,14 @@
 // Host-agnostic entry: handle(request, env, deps) -> Response.
 // Routes: POST /pay/init, GET /pay/verify?reference=, POST /pay/webhook,
-// POST /admin/resend?reference= (Authorization: Bearer ADMIN_TOKEN).
+// POST /admin/resend?reference=, GET /admin/passes, POST /admin/checkin
+// (all three need Authorization: Bearer ADMIN_TOKEN), GET /door (the door page).
 // deps lets tests inject fetch, a store, a tiers table or waitUntil; production reads env.
 import { TIERS } from './tiers.js';
 import { createPaystackApi } from './paystack-api.js';
 import { isValidSignature, constantTimeEqual } from './signature.js';
 import { mailTicket } from './mailer.js';
+import { listPasses, checkIn } from './door.js';
+import { DOOR_PAGE } from './door-page.js';
 import { initPayment, verifyAndIssue, json } from './orders.js';
 
 function corsHeaders(env) {
@@ -64,6 +67,34 @@ export async function handle(request, env = {}, deps = {}) {
     response = await handleWebhook({ request, secretKey, paystack, store, tiers, meta, mailer, waitUntil });
   } else if (url.pathname === '/admin/resend' && request.method === 'POST') {
     response = await handleResend({ request, url, env, store, mailer });
+  } else if (url.pathname === '/admin/passes' && request.method === 'GET') {
+    response = isAdmin(request, env) ? json(await listPasses(store), 200) : json({ error: 'unauthorised' }, 401);
+  } else if (url.pathname === '/admin/checkin' && request.method === 'POST') {
+    if (!isAdmin(request, env)) {
+      response = json({ error: 'unauthorised' }, 401);
+    } else {
+      let body;
+      try {
+        body = await request.json();
+      } catch {
+        return json({ error: 'bad_json' }, 400);
+      }
+      const out = await checkIn(store, { code: body?.code, people: body?.people });
+      response = json(out.body, out.httpStatus);
+    }
+  } else if (url.pathname === '/door' && request.method === 'GET') {
+    // Same origin as /admin/*, so the page needs no CORS. The page holds no data
+    // until the token is typed in; every call it makes is checked here.
+    return new Response(DOOR_PAGE, {
+      status: 200,
+      headers: {
+        'content-type': 'text/html; charset=utf-8',
+        'cache-control': 'no-store',
+        'x-robots-tag': 'noindex',
+        'referrer-policy': 'no-referrer',
+        'content-security-policy': "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
+      }
+    });
   } else {
     response = json({ error: 'not_found' }, 404);
   }
@@ -105,11 +136,16 @@ async function handleWebhook({ request, secretKey, paystack, store, tiers, meta,
 // Admin only: send the ticket email again for one issued order. The mailer itself
 // sends at most one email per reference and answers already_sent on a repeat.
 // Locked unless ADMIN_TOKEN is set on the Worker; a wrong or missing token gets 401.
-async function handleResend({ request, url, env, store, mailer }) {
+// True only when the Worker has ADMIN_TOKEN and the request carries it.
+function isAdmin(request, env) {
   const adminToken = env.ADMIN_TOKEN;
   const auth = request.headers.get('authorization') || '';
   const given = auth.startsWith('Bearer ') ? auth.slice(7) : '';
-  if (!adminToken || !given || !constantTimeEqual(given, adminToken)) return json({ error: 'unauthorised' }, 401);
+  return Boolean(adminToken && given && constantTimeEqual(given, adminToken));
+}
+
+async function handleResend({ request, url, env, store, mailer }) {
+  if (!isAdmin(request, env)) return json({ error: 'unauthorised' }, 401);
 
   const reference = url.searchParams.get('reference');
   if (!reference) return json({ error: 'reference_required' }, 400);

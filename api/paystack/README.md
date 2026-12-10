@@ -41,9 +41,18 @@ After a verified payment, the webhook asks the Apps Script ticket mailer (`ooo-t
 
 Resend one email (admin only): `curl -X POST -H "Authorization: Bearer $ADMIN_TOKEN" "https://<worker>/admin/resend?reference=OOO_…"`. Without `ADMIN_TOKEN` on the Worker, or with a wrong token, the route answers 401.
 
+## Door check-in (J03)
+
+Open `https://<worker>/door` on a phone at the door and type the `ADMIN_TOKEN` (the same one as `/admin/resend`). The token stays in that browser tab only; **Lock** forgets it.
+
+- The page lists every paid pass: name, ticket, pass code and how many are in (e.g. `1/3`). No emails or payment details.
+- **Let in** checks in everyone on the pass. A pass can never let in more people than its ticket admits (Single 1, Double 2, Group of 3 3; old Standard 1, Couple 2). A second try says *Already let in*.
+- Type or paste a pass code (`OOO-LOS-123456`) to let someone in without scrolling, or search by name or code.
+- API behind it, admin only: `GET /admin/passes`, `POST /admin/checkin` with `{"code": "OOO-LOS-123456", "people": 2}` (`people` is optional: everyone left).
+- KV is not atomic: two phones checking in the same pass at the same instant could both succeed. Use one phone per door.
+
 ## Open decisions (TODO)
 
 - Host and account for the Worker, and the live site origin.
 - Order store: KV is chosen (see `worker.js`). It is not atomic; a Durable Object or D1 is the fix if sales get busy.
 - Tier inclusions (perks copy), refund and transfer policy: owner decisions. Prices are confirmed.
-- Check-in method at the door.

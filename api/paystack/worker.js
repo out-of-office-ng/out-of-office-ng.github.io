@@ -15,6 +15,17 @@ function kvStore(kv) {
     },
     async put(key, value) {
       await kv.put(key, JSON.stringify(value));
+    },
+    // All keys under a prefix (KV pages them, up to 1000 a page).
+    async list(prefix = '') {
+      const keys = [];
+      let cursor;
+      do {
+        const page = await kv.list({ prefix, cursor });
+        keys.push(...page.keys.map((k) => k.name));
+        cursor = page.list_complete ? undefined : page.cursor;
+      } while (cursor);
+      return keys;
     }
   };
 }
