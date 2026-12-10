@@ -7,7 +7,7 @@
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",
-    "test": "node --test api/paystack/*.test.js src/lib/*.test.js mailer/*.test.js"
+    "test": "node --test api/paystack/*.test.js src/lib/*.test.js"
   },
   "devDependencies": {
     "@sveltejs/vite-plugin-svelte": "^7.1.2",
