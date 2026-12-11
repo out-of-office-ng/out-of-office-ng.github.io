@@ -28,6 +28,7 @@ export function doorView(kind, reply) {
   }
   if (r.error === 'wrong_pin') return view('warn', 'WRONG PIN', r.message || 'Check the PIN and try again.', pinStep);
   if (r.error === 'locked') return view('warn', 'LOCKED', r.message || 'Too many wrong PINs. Wait 10 minutes.', pinStep);
+  if (r.error === 'rate_limited') return view('warn', 'SLOW DOWN', r.message || 'Too many check-ins from this phone. Wait a minute, then try again.', pinStep);
   if (r.error === 'busy') return view('warn', 'BUSY', r.message || 'Try again in a moment.', pinStep);
   if (r.error === 'no_pin') return view('warn', 'DOOR PIN NOT SET', r.message || 'Ask the organiser to set the door PIN.', pinStep);
   if (r.error === 'bad_input') return view('warn', 'PIN IS NUMBERS ONLY', 'Type the door PIN again.', true);
