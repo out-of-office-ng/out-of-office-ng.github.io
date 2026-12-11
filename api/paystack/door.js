@@ -12,6 +12,7 @@ const PIN_RE = /^\d{1,12}$/;
 const MAX_BODY_CHARS = 512;
 const MAILER_TIMEOUT_MS = 20000;
 const ACTIONS = { '/door/lookup': 'door_lookup', '/door/checkin': 'door_checkin' };
+const RATE_LIMITED = { ok: false, error: 'rate_limited', message: 'Too many check-ins from this phone. Wait a minute, then try again.' };
 const UNAVAILABLE = { ok: false, error: 'door_unavailable', message: 'Door check is unavailable. Try again.' };
 
 const matches = (re, v) => typeof v === 'string' && re.test(v);
@@ -79,6 +80,24 @@ async function askMailer({ mailerUrl, mailerToken, fetchImpl, action, t, s, pin 
   }
 }
 
+// Per-IP limit on POST /door/checkin, on top of the mailer's per-ticket PIN lock.
+// It stops one phone or script guessing PINs across many tickets. It uses the
+// Workers rate-limit binding DOOR_CHECKIN_LIMIT (wrangler.toml); without the
+// binding, or if it errors, check-in carries on (fail open), so the door never
+// stops because of the limiter. Phones on the venue Wi-Fi can share one IP, so
+// the limit is generous.
+async function overLimit(env, request) {
+  const limiter = env.DOOR_CHECKIN_LIMIT;
+  if (!limiter || typeof limiter.limit !== 'function') return false;
+  const ip = request.headers.get('cf-connecting-ip') || 'unknown';
+  try {
+    const { success } = await limiter.limit({ key: `door-checkin:${ip}` });
+    return success === false;
+  } catch {
+    return false;
+  }
+}
+
 async function readInput(request, action) {
   const raw = await request.text().catch(() => '');
   if (!raw || raw.length > MAX_BODY_CHARS) return null;
@@ -112,6 +131,12 @@ export async function handleDoor({ request, url, env = {}, fetchImpl = fetch }) 
   const input = await readInput(request, action);
   if (!input) return doorJson({ ok: false, error: 'bad_input' }, 400);
   if (!env.MAILER_URL || !env.MAILER_TOKEN) return doorJson({ ok: false, error: 'not_configured' }, 503);
+  if (action === 'door_checkin' && (await overLimit(env, request))) {
+    return new Response(JSON.stringify(RATE_LIMITED), {
+      status: 429,
+      headers: { 'content-type': 'application/json; charset=utf-8', 'retry-after': '60', ...doorHeaders() }
+    });
+  }
 
   const reply = await askMailer({ mailerUrl: env.MAILER_URL, mailerToken: env.MAILER_TOKEN, fetchImpl, action, ...input });
   return reply ? doorJson(reply, 200) : doorJson(UNAVAILABLE, 502);

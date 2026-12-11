@@ -12,6 +12,15 @@ compatibility_date = "2026-11-01"
 binding = "ORDERS"
 id = "2dc7b590201c4190ae65e4cb1432d21d"
 
+# Per-IP limit on POST /door/checkin (api/paystack/door.js): 30 tries a minute
+# per IP. Generous because door phones on the venue Wi-Fi can share one IP.
+# namespace_id is any number unique to this account. Without this binding the
+# Worker skips the limit.
+[[ratelimits]]
+name = "DOOR_CHECKIN_LIMIT"
+namespace_id = "1001"
+simple = { limit = 30, period = 60 }
+
 [vars]
 # Site origin allowed to call /pay/* from the browser. TODO(owner): the live site URL.
 ALLOWED_ORIGIN = "https://out-of-office-ng.github.io"

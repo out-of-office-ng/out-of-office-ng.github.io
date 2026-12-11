@@ -53,6 +53,8 @@ The QR on a ticket opens `GET /door?t=<ticket>&s=<sig>` on this Worker, so the p
 
 Bad input gets 400 `bad_input` and never reaches the mailer. The Worker returns only `ok, error, message, ticket_no, name, guests, label, used`; the token and the mailer's raw reply never leave it. A mailer that is down or unreadable gets 502 `door_unavailable`, which the page shows as "not a verdict on the ticket". Every `/door*` reply carries `Cache-Control: no-store`, `X-Robots-Tag: noindex`, `Referrer-Policy: no-referrer` and a CSP that allows only this page's own script, style and same-origin fetches.
 
+**Per-IP limit.** `POST /door/checkin` allows 30 tries a minute per IP (the `DOOR_CHECKIN_LIMIT` rate-limit binding in `wrangler.toml`), on top of the mailer's lock of 10 wrong PINs per ticket. Over the limit it answers 429 `rate_limited` with `Retry-After: 60`, and the page shows SLOW DOWN. The mailer is not called. Lookups are not limited. Without the binding, or if the limiter errors, check-in carries on: the limiter never stops the door.
+
 Files: `door.js` (routes and the relay), `door-page.js` (the page), `door-view.js` (what the page says for each reply), `door.test.js`.
 
 Without the PIN a caller can: load the page; and, holding a ticket's own `t` and `s` (the QR), read that ticket's number, name, guests, label and used time. The Worker does not rate-limit, so each call costs one Apps Script run; PIN guessing is stopped by the mailer's lock.

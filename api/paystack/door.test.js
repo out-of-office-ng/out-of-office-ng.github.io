@@ -238,3 +238,69 @@ test('other door requests: 404, 405 and 503 all carry the door headers; /pay is 
   const elsewhere = await post('/doorway', {}, mailer);
   assert.deepEqual(await elsewhere.json(), { error: 'not_configured' });
 });
+
+// A fake of the Workers rate-limit binding: `allowed` tries per key, then success:false.
+function fakeLimiter(allowed) {
+  const counts = new Map();
+  const keys = [];
+  return {
+    keys,
+    async limit({ key }) {
+      keys.push(key);
+      const n = (counts.get(key) || 0) + 1;
+      counts.set(key, n);
+      return { success: n <= allowed };
+    }
+  };
+}
+
+function checkinFrom(ip, pin, mailer, env) {
+  const request = new Request('https://api.test/door/checkin', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', 'cf-connecting-ip': ip },
+    body: JSON.stringify({ t: T, s: S, pin })
+  });
+  return handle(request, env, { mailerFetch: mailer.fetchImpl });
+}
+
+test('per-IP limit: over the limit gets 429 SLOW DOWN and never reaches the mailer; other IPs carry on', async () => {
+  const mailer = doorMailer();
+  const limiter = fakeLimiter(2);
+  const env = { ...ENV, DOOR_CHECKIN_LIMIT: limiter };
+  for (let i = 0; i < 2; i += 1) {
+    assert.equal((await checkinFrom('203.0.113.7', '1111', mailer, env)).status, 200);
+  }
+  const blocked = await checkinFrom('203.0.113.7', '4321', mailer, env);
+  assert.equal(blocked.status, 429);
+  assert.equal(blocked.headers.get('retry-after'), '60');
+  assertDoorHeaders(blocked);
+  const body = await blocked.json();
+  assert.equal(body.error, 'rate_limited');
+  assert.equal(doorView('checkin', body).title, 'SLOW DOWN');
+  assert.equal(doorView('checkin', body).canCheckIn, true);
+  assert.equal(mailer.calls.length, 2);
+  const other = await checkinFrom('198.51.100.9', '4321', mailer, env);
+  assert.equal(other.status, 200);
+  assert.equal((await other.json()).ok, true);
+  assert.deepEqual([...new Set(limiter.keys)], ['door-checkin:203.0.113.7', 'door-checkin:198.51.100.9']);
+});
+
+test('per-IP limit: lookups are not limited, and bad input is refused before the limiter counts it', async () => {
+  const mailer = doorMailer();
+  const limiter = fakeLimiter(0);
+  const env = { ...ENV, DOOR_CHECKIN_LIMIT: limiter };
+  const lookup = await post('/door/lookup', { t: T, s: S }, mailer, env);
+  assert.equal(lookup.status, 200);
+  const bad = await post('/door/checkin', { t: T, s: S, pin: 'abc' }, mailer, env);
+  assert.equal(bad.status, 400);
+  assert.equal(limiter.keys.length, 0);
+});
+
+test('per-IP limit fails open: no binding, or a limiter that throws, never stops check-in', async () => {
+  for (const DOOR_CHECKIN_LIMIT of [undefined, { limit: async () => { throw new Error('limiter down'); } }]) {
+    const mailer = doorMailer();
+    const res = await checkinFrom('203.0.113.7', '4321', mailer, { ...ENV, DOOR_CHECKIN_LIMIT });
+    assert.equal(res.status, 200);
+    assert.equal((await res.json()).ok, true);
+  }
+});
