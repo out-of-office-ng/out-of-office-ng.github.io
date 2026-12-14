@@ -72,7 +72,7 @@
     {#each photos as photo, i}
       <div class="floating-photo" class:held={selected === i || hovered === i} class:mobile-hidden={photo.mobileHidden}
         style={`--angle:${photo.angle}deg; --lane:${photo.lane}; --mobile-lane:${photo.mobileLane}; --duration:${photo.duration}s; --delay:${photo.delay.toFixed(2)}s; --m-duration:${photo.mobileDuration}s; --m-delay:${photo.mobileDelay.toFixed(2)}s`}>
-        <button class="photo-print" type="button" aria-label={`Hold ${photo.label} photo`} aria-pressed={selected === i}
+        <button class="photo-print" type="button" aria-label={`Hold ${photo.label} photo: ${photo.alt}`} aria-pressed={selected === i}
           on:pointerenter={(event) => { if (event.pointerType === 'mouse') hovered = i; }}
           on:pointerleave={() => hovered = null}
           on:click={() => selected = selected === i ? null : i}>

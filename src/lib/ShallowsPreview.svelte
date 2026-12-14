@@ -13,7 +13,7 @@
   <button type="button" class="primary-button ui-action" on:click={onScrollToArchive}>See past editions</button>
 </div>
 
-<aside class="auto-reply" aria-label="An Out of Office auto-reply">
+<aside class="auto-reply" role="note" aria-label="An Out of Office auto-reply">
   <span class="tape" aria-hidden="true"></span>
   <p class="subject"><span>Subject</span><br />Auto-reply: back when my social battery gets recharged</p>
   <p class="mail-body">I am currently away from emails, responsibilities, and Lagos stress.</p>
