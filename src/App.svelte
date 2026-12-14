@@ -23,8 +23,15 @@
   const loadPrivacy = () => import('./lib/PrivacyNotice.svelte');
   const loadTrail = () => import('./lib/EventTrail.svelte');
   const loadDrawer = () => import('./lib/RsvpDrawer.svelte');
-  // Games Day props load after first paint so three.js stays off the critical path.
-  const loadGameProps = () => import('./lib/GameProps.svelte');
+  // Games Day props (their code and .glb models) load once the page has loaded and
+  // the browser is idle, so on a phone they do not share bandwidth with the Next
+  // edition poster, the first screen's largest paint.
+  const afterLoadIdle = () => new Promise((resolve) => {
+    const idle = () => (window.requestIdleCallback ?? ((cb) => setTimeout(cb, 300)))(resolve, { timeout: 3000 });
+    if (document.readyState === 'complete') idle();
+    else window.addEventListener('load', idle, { once: true });
+  });
+  const loadGameProps = () => afterLoadIdle().then(() => import('./lib/GameProps.svelte'));
   // Loaded on first open, so the generator's code is not in the first page load.
   const loadOooGen = () => import('./lib/OooGeneratorModal.svelte');
 
