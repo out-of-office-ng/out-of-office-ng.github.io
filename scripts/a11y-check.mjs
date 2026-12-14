@@ -84,6 +84,11 @@ const scrollThrough = (page) => page.evaluate(async () => {
   }
   scrollTo(0, 0);
   await wait(200);
+  // Let reveal fades and other finite transitions end, so axe does not measure
+  // text contrast halfway through a fade-in. Infinite animations are skipped.
+  const finite = document.getAnimations().filter((a) => a.effect?.getTiming().iterations !== Infinity);
+  await Promise.race([Promise.all(finite.map((a) => a.finished.catch(() => {}))), wait(3000)]);
+  await wait(100);
 });
 
 // Everything focusable that Tab can reach, described in the page.
