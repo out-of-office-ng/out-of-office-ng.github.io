@@ -6,9 +6,9 @@
 
   let selectedTier = 'single';
   const TICKETS = [
-    { id: 'single', name: 'Single', price: '₦12,500' },
-    { id: 'double', name: 'Double', price: '₦25,000' },
-    { id: 'group3', name: 'Group of 3', price: '₦37,500' }
+    { id: 'single', name: 'Single', price: '₦10,000' },
+    { id: 'double', name: 'Double', price: '₦20,000' },
+    { id: 'group3', name: 'Group of 3', price: '₦30,000' }
   ];
   $: selectedName = TICKETS.find((t) => t.id === selectedTier)?.name ?? 'Single';
   let isRipping = false;

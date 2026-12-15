@@ -44,9 +44,9 @@
   // Names and prices as confirmed by J03. The server's tiers table
   // (api/paystack/tiers.js) is what actually charges and must match these.
   const TIERS = [
-    { id: 'single', name: 'Single', price: '₦12,500', desc: 'Gives you access to the event, with refreshments and art supplies.' },
-    { id: 'double', name: 'Double', price: '₦25,000', desc: 'Admits 2 people into the event, with refreshments and art supplies.' },
-    { id: 'group3', name: 'Group of 3', price: '₦37,500', desc: 'Admits 3 people into the event, with refreshments and art supplies.' }
+    { id: 'single', name: 'Single', price: '₦10,000', desc: 'Gives you access to the event, with refreshments and art supplies.' },
+    { id: 'double', name: 'Double', price: '₦20,000', desc: 'Admits 2 people into the event, with refreshments and art supplies.' },
+    { id: 'group3', name: 'Group of 3', price: '₦30,000', desc: 'Admits 3 people into the event, with refreshments and art supplies.' }
   ];
 
   // Asks the server to start a payment; on success the visitor goes to Paystack.

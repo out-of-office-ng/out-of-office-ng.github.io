@@ -74,13 +74,35 @@ async function startOrder(call) {
 test('the real tier table has the three confirmed 0x04 tickets and prices', async () => {
   const { TIERS } = await import('./tiers.js');
   assert.deepEqual(Object.keys(TIERS).sort(), ['double', 'group3', 'single']);
-  assert.equal(TIERS.single.amountKobo, 1250000);
-  assert.equal(TIERS.double.amountKobo, 2500000);
-  assert.equal(TIERS.group3.amountKobo, 3750000);
+  assert.equal(TIERS.single.amountKobo, 1000000);
+  assert.equal(TIERS.double.amountKobo, 2000000);
+  assert.equal(TIERS.group3.amountKobo, 3000000);
   for (const t of Object.values(TIERS)) {
     assert.equal(t.currency, 'NGN');
-    assert.equal(t.amountKobo, 1250000 * t.admits, `${t.id} is ₦12,500 per person`);
+    assert.equal(t.amountKobo, 1000000 * t.admits, `${t.id} is ₦10,000 per person`);
+    assert.deepEqual(t.pastAmountsKobo, [1250000 * t.admits], `${t.id} still verifies at ₦12,500 per person`);
   }
+});
+
+test('an order started before a price change still verifies at the price it recorded', async () => {
+  const tiers = { standard: { id: 'standard', name: 'Standard (test)', amountKobo: 150000, currency: 'NGN' } };
+  const { paystack, call } = setup({ tiers });
+  const reference = await startOrder(call);
+  // The price drops while the buyer is still in checkout.
+  tiers.standard = { ...tiers.standard, amountKobo: 120000, pastAmountsKobo: [150000] };
+  const res = await verify(call, reference);
+  assert.equal(res.status, 200);
+  // New orders are charged the new price, never the past one.
+  await startOrder(call);
+  assert.equal(paystack.calls.initialize.at(-1).amount, 120000);
+});
+
+test('a past price is refused for an order that recorded the new price', async () => {
+  const tiers = { standard: { id: 'standard', name: 'Standard (test)', amountKobo: 120000, pastAmountsKobo: [150000], currency: 'NGN' } };
+  const { call } = setup({ tiers, paystack: { verifyData: (ref) => ({ status: 'success', reference: ref, amount: 150000, currency: 'NGN' }) } });
+  const reference = await startOrder(call);
+  const res = await verify(call, reference);
+  assert.equal(res.status, 409);
 });
 
 test('init refuses while prices are TBA and never calls Paystack', async () => {
@@ -105,7 +127,7 @@ test('init sends the ticket type and buyer name to Paystack as metadata', async 
   const res = await init(call, { tierId: 'group3', name: '  Ada Obi ' });
   assert.equal(res.status, 200);
   const sent = paystack.calls.initialize[0];
-  assert.equal(sent.amount, 3750000);
+  assert.equal(sent.amount, 3000000);
   assert.deepEqual(sent.metadata, { tier_id: 'group3', ticket_type: 'Group of 3', admits: 3, name: 'Ada Obi' });
   assert.match(sent.reference, /^OOO_group3_[0-9a-f]{24}$/);
 });
