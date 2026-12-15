@@ -44,9 +44,9 @@
   // Names and prices as confirmed by J03. The server's tiers table
   // (api/paystack/tiers.js) is what actually charges and must match these.
   const TIERS = [
-    { id: 'single', name: 'Single', price: '₦12,500', admits: 'Admits 1' },
-    { id: 'double', name: 'Double', price: '₦25,000', admits: 'Admits 2' },
-    { id: 'group3', name: 'Group of 3', price: '₦37,500', admits: 'Admits 3' }
+    { id: 'single', name: 'Single', price: '₦12,500', desc: 'Gives you access to the event, with refreshments and art supplies.' },
+    { id: 'double', name: 'Double', price: '₦25,000', desc: 'Admits 2 people into the event, with refreshments and art supplies.' },
+    { id: 'group3', name: 'Group of 3', price: '₦37,500', desc: 'Admits 3 people into the event, with refreshments and art supplies.' }
   ];
 
   // Asks the server to start a payment; on success the visitor goes to Paystack.
@@ -254,7 +254,8 @@
                     <span class="tier-name">{t.name}</span>
                     <span class="tier-price">{t.price}</span>
                   </div>
-                  <p class="tier-desc">{t.admits} · Paystack fee added at checkout.</p>
+                  <p class="tier-desc">{t.desc}</p>
+                  <p class="tier-fee">Paystack fee added at checkout.</p>
                 </div>
               {/each}
             </div>
@@ -452,8 +453,15 @@
   }
 
   .tier-desc {
-    margin: 0 0 0.8rem;
+    margin: 0 0 0.25rem;
     font-size: 0.85rem;
+    line-height: 1.4;
+    color: var(--ink);
+  }
+
+  .tier-fee {
+    margin: 0 0 0.8rem;
+    font-size: 0.78rem;
     line-height: 1.4;
     color: var(--muted);
   }
