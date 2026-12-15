@@ -16,10 +16,14 @@ As a visitor scrolls on a phone, they should feel the escape, understand what Ou
 
 ## Parked, not to be reintroduced by an agent
 
-- Command palette, toast stack, dark-mode/theme switch, audio mixer, productivity dashboard chrome, notification counters, stress meters, fake analytics, onboarding sequence, and achievement/unlock mechanics.
+- Command palette, toast stack, a theme switch beyond the header's Dark mode button (kept, see below), audio mixer, productivity dashboard chrome, notification counters, stress meters, fake analytics, onboarding sequence, and achievement/unlock mechanics.
 - ONLINE/AWAY as a site-wide simulation, chaos popups, extra easter eggs, and a second interactive renderer. They may be pitched as isolated ideas, but stay out of the lean page until the owner explicitly brings one back.
 - More than one past-events component at a time. Use a single archive treatment; choose carousel **or** timeline if both are proposed.
 - Stock people photos presented as OOO attendees, made-up testimonials or numerical results, fabricated schedules, transport, perks, prices, and fake paid-pass fallbacks.
+
+**Owner decision, 15 Dec 2026 (J03: "keep the header buttons"):** the header keeps its **Dark mode**, **Pause motion** and
+**Sound on/off** buttons as they are. The 13 Dec release audit asked whether they conflict with the parked theme switch;
+they stay. This does not open the door to more header controls or a fuller theme system.
 
 Existing files may still contain parked experiments. Their presence in the repo is not approval to wire them into the page. Do not delete archived components solely because they are parked.
 
