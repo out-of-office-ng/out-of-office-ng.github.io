@@ -9,7 +9,7 @@
   import LazySection from './lib/LazySection.svelte';
   import { forceMountBelow, holdLazy } from './lib/lazyStore.js';
   import { SALES_MODE } from './lib/sales.js';
-  import { parsePassLink, passLinkAction, PASS_TIER_IDS } from './lib/passLink.js';
+  import { parsePassLink, passLinkAction, PASS_TIER_IDS, repairStartUrl } from './lib/passLink.js';
   const loadPostcard = () => import('./lib/Postcard.svelte');
   const loadRisingPhotos = () => import('./lib/RisingPhotos.svelte');
   const loadEditionArchive = () => import('./lib/EditionArchive.svelte');
@@ -40,7 +40,11 @@
   // A ticket link (#/pass, #pass, ?tier=…) opens the sheet straight away, before the
   // fonts or the sections below the hero load, so the sheet's code is first in line
   // on a slow phone. The scroll to the pass section happens after, in the background.
-  const startLink = typeof window !== 'undefined' ? parsePassLink(window.location.hash, window.location.search) : null;
+  // main.js has already repaired a broken ticket link (?tier=…, an encoded #); its tier is no longer in
+  // the URL, so it comes from the repair.
+  const repairedStart = repairStartUrl();
+  const parsedStart = typeof window !== 'undefined' ? parsePassLink(window.location.hash, window.location.search) : null;
+  const startLink = parsedStart && repairedStart?.tier ? { ...parsedStart, tier: repairedStart.tier } : parsedStart;
   const startAction = startLink ? passLinkAction(startLink, SALES_MODE === 'open') : null;
   const openedAtStart = Boolean(startAction?.openSheet);
   let isDrawerOpen = openedAtStart;
