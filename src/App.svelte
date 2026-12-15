@@ -23,8 +23,15 @@
   const loadPrivacy = () => import('./lib/PrivacyNotice.svelte');
   const loadTrail = () => import('./lib/EventTrail.svelte');
   const loadDrawer = () => import('./lib/RsvpDrawer.svelte');
-  // Games Day props load after first paint so three.js stays off the critical path.
-  const loadGameProps = () => import('./lib/GameProps.svelte');
+  // Games Day props (their code and .glb models) load once the page has loaded and
+  // the browser is idle, so on a phone they do not share bandwidth with the Next
+  // edition poster, the first screen's largest paint.
+  const afterLoadIdle = () => new Promise((resolve) => {
+    const idle = () => (window.requestIdleCallback ?? ((cb) => setTimeout(cb, 300)))(resolve, { timeout: 3000 });
+    if (document.readyState === 'complete') idle();
+    else window.addEventListener('load', idle, { once: true });
+  });
+  const loadGameProps = () => afterLoadIdle().then(() => import('./lib/GameProps.svelte'));
   // Loaded on first open, so the generator's code is not in the first page load.
   const loadOooGen = () => import('./lib/OooGeneratorModal.svelte');
 
@@ -172,6 +179,40 @@
     }
   }
 
+  // Keyboard reach: sections below mount when they near the viewport, but Tab
+  // does not scroll ahead of focus. When Tab is about to move past a section
+  // that has not mounted (or off the end of the page), mount the rest first,
+  // then move focus to the element that now comes next.
+  const TABBABLE = 'a[href], area[href], button:not([disabled]), input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), iframe, summary, [contenteditable="true"], [tabindex]';
+  const tabbables = () => [...document.querySelectorAll(TABBABLE)].filter((el) =>
+    el.tabIndex >= 0 && !el.closest('[inert], [hidden]') && el.getClientRects().length > 0 && getComputedStyle(el).visibility !== 'hidden');
+  const follows = (a, b) => Boolean(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING);
+  let tabMounting = false;
+  async function onTabKey(event) {
+    if (event.key !== 'Tab' || event.defaultPrevented || event.shiftKey || event.altKey || event.ctrlKey || event.metaKey) return;
+    if (tabMounting) { event.preventDefault(); return; }
+    const active = document.activeElement;
+    if (!active || active === document.body) return;
+    const pending = [...document.querySelectorAll('.lazy-section.pending')].find((el) => follows(active, el));
+    if (!pending) return;
+    const list = tabbables();
+    const next = list[list.indexOf(active) + 1];
+    if (next && follows(next, pending)) return; // the next stop is before the unmounted part
+    event.preventDefault();
+    tabMounting = true;
+    try {
+      forceMountBelow.set(true);
+      for (let i = 0; i < 180 && document.querySelector('.lazy-section.pending'); i++) {
+        await new Promise((resolve) => requestAnimationFrame(resolve));
+      }
+      await tick();
+      const after = tabbables().find((el) => follows(active, el));
+      after?.focus();
+    } finally {
+      tabMounting = false;
+    }
+  }
+
   function scrollToContent() {
     forceMountBelow.set(true);
     const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -179,7 +220,7 @@
   }
 </script>
 
-<svelte:window on:hashchange={onHashChange} />
+<svelte:window on:hashchange={onHashChange} on:keydown={onTabKey} />
 
 {#if currentRoute === '#/about'}
   {#await loadAbout() then { default: AboutEvent }}<AboutEvent />{/await}
@@ -207,7 +248,8 @@
     </div>
   </main>
   <LazySection load={loadFooter} />
-  {#await loadGameProps() then { default: GameProps }}<GameProps />{/await}
+  <!-- If the 3D files fail to load, the page keeps its still look with no error. -->
+  {#await loadGameProps() then { default: GameProps }}<GameProps />{:catch}{/await}
 
 {/if}
 
