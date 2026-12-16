@@ -1,6 +1,6 @@
 // Core payment logic. A pass is created only here, and only after Paystack's
 // verify API says the money arrived for the right amount and currency.
-import { findTier, LEGACY_TIERS } from './tiers.js';
+import { findTier, isTierPrice, LEGACY_TIERS } from './tiers.js';
 import { sendPurchase } from './meta-events.js';
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -88,14 +88,15 @@ export async function initPayment({ body, paystack, store, tiers, callbackUrl })
 export const MAX_FEE_KOBO = 250000;
 
 // All amounts are integers in kobo. Without requested_amount, fall back to the
-// strict rule: the paid amount must equal the tier price exactly.
+// strict rule: the paid amount must equal the tier price exactly. "Tier price" is
+// the price now or a past price of that tier, and it must equal what the order recorded.
 export function amountOk(data, order, tier) {
   if (!tier) return false;
   const requested = data.requested_amount;
   if (requested === undefined || requested === null) {
-    return data.amount === order.amountKobo && data.amount === tier.amountKobo;
+    return data.amount === order.amountKobo && isTierPrice(tier, data.amount);
   }
-  if (!Number.isInteger(requested) || requested !== order.amountKobo || requested !== tier.amountKobo) {
+  if (!Number.isInteger(requested) || requested !== order.amountKobo || !isTierPrice(tier, requested)) {
     return false;
   }
   return Number.isInteger(data.amount) && data.amount >= requested && data.amount - requested <= MAX_FEE_KOBO;
