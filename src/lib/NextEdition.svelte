@@ -16,6 +16,7 @@
   import { motionPaused } from './motionPause.js';
   import { savedUtm } from './utm.js';
   import { startCheckout } from './checkout.js';
+  import { CHECKOUT_DOWN } from './rsvpApi.js';
 
   // Set by a ticket link (App.svelte, already validated by passLink.js). Applied when presetKey changes.
   export let presetTier = null;
@@ -41,11 +42,21 @@
     if (paying) return;
     formError = '';
     paying = true;
-    const out = await startCheckout(API_BASE, { tierId, name: attendeeName, email: attendeeEmail, utm: savedUtm() });
+    let out;
+    try {
+      out = await startCheckout(API_BASE, { tierId, name: attendeeName, email: attendeeEmail, utm: savedUtm() });
+    } catch {
+      out = { error: CHECKOUT_DOWN };
+    }
     errors = out.errors ?? {};
     // Leaving for Paystack: the button stays "Opening Paystack…" until the page goes, so a
-    // second click cannot start a second order. A return through the back button resets it (pageshow).
-    if (out.url) { window.location.assign(out.url); return; }
+    // second click cannot start a second order. A return through the back button resets it
+    // (pageshow); if the page is still here after 10 s (navigation stopped), it is usable again.
+    if (out.url) {
+      window.location.assign(out.url);
+      setTimeout(() => { paying = false; }, 10000);
+      return;
+    }
     paying = false;
     if (out.errors) {
       await tick();
@@ -152,6 +163,7 @@
               placeholder="e.g. Tunde (Offline)"
               bind:value={attendeeName}
               on:input={() => clear('name')}
+              aria-required="true"
               aria-invalid={Boolean(errors.name)}
               aria-describedby={errors.name ? 'strip-name-error' : undefined}
             />
@@ -168,6 +180,7 @@
               placeholder="you@example.com"
               bind:value={attendeeEmail}
               on:input={() => clear('email')}
+              aria-required="true"
               aria-invalid={Boolean(errors.email)}
               aria-describedby={errors.email ? 'strip-email-error' : undefined}
             />
@@ -182,6 +195,7 @@
             {#if paying}Opening Paystack…{:else}Pay with Paystack <span aria-hidden="true">→</span>{/if}
           </button>
           <p id="strip-fee" class="fee">The Paystack fee is added at checkout.</p>
+          <p class="sr-only" aria-live="polite">{paying ? 'Opening Paystack…' : ''}</p>
         </form>
       {:else}
         <p class="closed">Passes are not on sale yet.</p>

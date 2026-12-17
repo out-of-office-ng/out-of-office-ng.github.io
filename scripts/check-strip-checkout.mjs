@@ -234,6 +234,13 @@ try {
       const kept = await page.locator('#strip-email').inputValue({ timeout: 3000 }).catch(() => '');
       report(`${w} back from Paystack (cache restore): Pay button usable, details kept`,
         !backDisabled && /Pay with Paystack/.test(backText) && kept === 'ada@example.com', `"${backText}", disabled ${backDisabled}, email "${kept}"`);
+      // Navigation stopped (here: cancelled by the 204) and no cache return: usable again after 10 s.
+      await pay.click({ noWaitAfter: true, timeout: 5000 });
+      await page.waitForTimeout(1500);
+      const stuck = await pay.isDisabled({ timeout: 3000 }).catch(() => false);
+      await page.waitForTimeout(9500);
+      const later = await pay.isDisabled({ timeout: 3000 }).catch(() => true);
+      report(`${w} navigation stopped: busy, then usable again after 10 s`, stuck && !later && calls.init.length === 2, `busy ${stuck}, after 11 s disabled ${later}, requests ${calls.init.length}`);
       await context.close().catch(() => {});
     }
 

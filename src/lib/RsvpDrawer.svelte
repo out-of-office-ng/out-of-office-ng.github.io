@@ -63,8 +63,13 @@
     paying = true;
     const out = await requestPass(API_BASE, fields);
     // Leaving for Paystack: keep the button busy until the page goes, so a second click
-    // cannot start a second order. A return through the back button resets it (pageshow).
-    if (out.url) { window.location.assign(out.url); return; }
+    // cannot start a second order. A return through the back button resets it (pageshow),
+    // and so does a 10 s timeout if the page is still here.
+    if (out.url) {
+      window.location.assign(out.url);
+      setTimeout(() => { paying = false; }, 10000); // navigation stopped: usable again
+      return;
+    }
     paying = false;
     nameError = out.errors?.name ?? '';
     emailError = out.errors?.email ?? '';
