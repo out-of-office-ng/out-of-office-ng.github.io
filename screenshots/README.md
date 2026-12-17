@@ -14,3 +14,10 @@ Scroll sequence (hero → #about → #next-event → #passes): `phone-scroll-1.p
 Desktop, 1280 x 800: `desktop-next-event-props.png` (clapperboard and projector), `desktop-full-page.png` (full page).
 
 Not checked: a real phone, iOS Safari.
+
+## Nits (branch claude/movie-night-nits, 17 Dec)
+
+In `nits/`:
+- `phone-explore-film-strip-before.png` / `-after.png`: the floating film strip seen edge-on in explore at Rich. Before, it read as a dark crack; after, it is a pale-edged strip.
+- `phone-3-about-props.png`, `phone-4-next-event-props.png`, `phone-5-passes-props.png`: props fully on screen at 390 px.
+- `w768-*.png`, `w1280-*.png`, `w1440-*.png`: #past-editions, #next-event and #passes at 768, 1280 and 1440 px; no prop covers text or another prop.
