@@ -4,8 +4,8 @@
   // SELECTED, page 2), with the tickets and a button to the ticket sheet.
   // The text is in the first page load (small); the poster (an inline SVG, about
   // 280 KB gzipped) loads when the section nears the viewport, into a box of the
-  // poster's size, so nothing moves when it arrives. A ticket link holds it back
-  // (holdLazy) until the ticket sheet is on screen.
+  // poster's size, so nothing moves when it arrives. Ticket links land here (App.svelte),
+  // so people see the poster first.
   import { onMount } from 'svelte';
   import { TIERS } from '../../api/paystack/tiers.js';
   import { SALES_MODE, NEXT_EVENT } from './sales.js';

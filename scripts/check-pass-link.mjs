@@ -40,6 +40,13 @@ try {
 
       const dialog = page.getByRole('dialog', { name: 'Claim Event Pass' });
       if (salesMode === 'open') {
+        if (width < 1024) {
+          // Phone: the poster first, the sheet closed; the strip's button opens it with the tier.
+          await page.waitForTimeout(600);
+          assert.equal(await page.getByRole('dialog').count(), 0, `${path} at ${width}px must not cover the poster with the sheet`);
+          await page.locator('#next-edition').getByRole('button', { name: /Get your OOO pass/ }).click();
+        }
+        // Wide screen: the sheet opens by itself, beside the poster.
         await dialog.waitFor();
         // The chosen tier is the one card with the active class.
         const active = await dialog.locator('.tier-card.active').innerText();
