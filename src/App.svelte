@@ -122,9 +122,13 @@
   // link's tier for the next open of the sheet.
   const PASS_LINK_SECTION = 'next-edition';
   const SHEET_BESIDE_POSTER = '(min-width: 1024px)';
+  let startTierUnused = Boolean(startLink);
   async function applyPassLink(link) {
     const action = passLinkAction(link, SALES_MODE === 'open');
-    linkTier = action.openSheet ? action.tier ?? 'single' : null;
+    // The first run is the start link, whose tier main.js may have moved out of the URL (repairStartUrl).
+    const tier = action.tier ?? (startTierUnused ? startLink?.tier : null);
+    startTierUnused = false;
+    linkTier = action.openSheet ? tier ?? 'single' : null;
     const target = await waitForId(PASS_LINK_SECTION);
     await tick();
     target?.scrollIntoView({ behavior: 'instant', block: 'start' });
