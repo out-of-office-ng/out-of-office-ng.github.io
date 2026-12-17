@@ -38,9 +38,9 @@
   // The drawer also mounts when Paystack sends the visitor back with a reference.
   const hasPaymentReturn = typeof window !== 'undefined' && /[?&](reference|trxref)=/.test(window.location.search);
   // A ticket link (#/pass, #pass, ?tier=…) lands on the film-strip section (NextEdition: the
-  // poster, the three prices and "Get your OOO pass"), so people see the poster first and get
-  // to know the event (Director, 17 Dec). On a phone the sheet stays closed and the button opens
-  // it with the link's tier picked; on a wide screen it opens beside the poster.
+  // poster, the three tickets and the name/email form that goes to Paystack), so people see the
+  // poster first and get to know the event (Director, 17 Dec). The link's ticket is chosen on the
+  // strip. The sheet never opens from a link, on a phone or a wide screen: the form is right there.
   // main.js has already repaired a broken ticket link (?tier=…, an encoded #); its tier is no longer in
   // the URL, so it comes from the repair.
   const repairedStart = repairStartUrl();
@@ -60,9 +60,13 @@
   let presetTier = null;
   let presetKey = 0;
   let linkUsed = false;
-  // The tier a ticket link asked for, used by the next plain open of the sheet (the
-  // film strip's "Get your OOO pass" or the header's pass button). Null when sales are closed.
-  let linkTier = startAction?.openSheet ? startAction.tier ?? 'single' : null;
+  // The tier a ticket link asked for, used by the next plain open of the sheet (the header's
+  // pass button). Null when sales are closed.
+  const salesOpen = SALES_MODE === 'open';
+  let linkTier = startAction && salesOpen ? startAction.tier ?? 'single' : null;
+  // The ticket a link chose on the film strip. stripKey changes each time the strip should take stripTier.
+  let stripTier = null;
+  let stripKey = 0;
   // Tickets.svelte passes the ticket chosen on the card. Other buttons pass a click
   // event or nothing, so only a known ticket id is taken as a preset.
   const openDrawer = (tier) => {
@@ -118,23 +122,23 @@
   }
 
   // #pass (or #pass?tier=…): scroll to the film-strip section, which sits right after the hero,
-  // so nothing above it is lazy and no section below has to load first. Open sales keep the
-  // link's tier for the next open of the sheet.
+  // so nothing above it is lazy and no section below has to load first. Open sales choose the
+  // link's ticket on the strip's form and keep it for the next open of the sheet.
   const PASS_LINK_SECTION = 'next-edition';
-  const SHEET_BESIDE_POSTER = '(min-width: 1024px)';
   let startTierUnused = Boolean(startLink);
   async function applyPassLink(link) {
-    const action = passLinkAction(link, SALES_MODE === 'open');
+    const action = passLinkAction(link, salesOpen);
     // The first run is the start link, whose tier main.js may have moved out of the URL (repairStartUrl).
-    const tier = action.tier ?? (startTierUnused ? startLink?.tier : null);
+    const tier = salesOpen ? action.tier ?? (startTierUnused ? startLink?.tier : null) : null;
     startTierUnused = false;
-    linkTier = action.openSheet ? tier ?? 'single' : null;
+    linkTier = salesOpen ? tier ?? 'single' : null;
+    if (tier) {
+      stripTier = tier;
+      stripKey += 1;
+    }
     const target = await waitForId(PASS_LINK_SECTION);
     await tick();
     target?.scrollIntoView({ behavior: 'instant', block: 'start' });
-    // On a wide screen the sheet is a side panel and the poster stays in view beside it, so
-    // the link opens it straight away. On a phone it would cover the poster: it stays closed.
-    if (linkTier && window.matchMedia?.(SHEET_BESIDE_POSTER).matches) openDrawer(linkTier);
   }
 
   async function positionRoute(focus = true) {
@@ -236,7 +240,7 @@
     <Shallows onOpenOooGen={openOooGen} onScrollToContent={scrollToContent} onScrollToArchive={() => { forceMountBelow.set(true); waitForId('past-editions').then((el) => el?.scrollIntoView({ behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' })); }} />
 
     <div id="content-start" tabindex="-1">
-      <NextEdition onOpenDrawer={openDrawer} />
+      <NextEdition presetTier={stripTier} presetKey={stripKey} />
       <ScrollReveal animate={false} let:visible><LazySection load={loadPostcard} props={{ visible }} /></ScrollReveal>
       <LazySection load={loadRisingPhotos} />
       <ScrollReveal><LazySection load={loadEditionArchive} /></ScrollReveal>

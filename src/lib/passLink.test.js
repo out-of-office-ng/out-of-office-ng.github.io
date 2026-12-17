@@ -43,9 +43,9 @@ test('other hashes are not pass links', () => {
   assert.equal(parsePassLink('', ''), null);
 });
 
-test('open sales: the link scrolls and opens the sheet with the tier', () => {
-  assert.deepEqual(passLinkAction({ tier: 'double' }, true), { scroll: true, openSheet: true, tier: 'double' });
-  assert.deepEqual(passLinkAction({ tier: null }, true), { scroll: true, openSheet: true, tier: null });
+test('open sales: the link scrolls to the strip with the tier to preselect; it never opens the sheet', () => {
+  assert.deepEqual(passLinkAction({ tier: 'double' }, true), { scroll: true, openSheet: false, tier: 'double' });
+  assert.deepEqual(passLinkAction({ tier: null }, true), { scroll: true, openSheet: false, tier: null });
 });
 
 test('closed sales: the link scrolls to the closed state and never opens the sheet', () => {

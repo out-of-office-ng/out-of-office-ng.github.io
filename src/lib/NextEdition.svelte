@@ -5,18 +5,58 @@
   // The text is in the first page load (small); the poster (an inline SVG, about
   // 280 KB gzipped) loads when the section nears the viewport, into a box of the
   // poster's size, so nothing moves when it arrives. Ticket links land here (App.svelte),
-  // so people see the poster first.
-  import { onMount } from 'svelte';
+  // so people see the poster first, with the link's ticket already chosen.
+  // Open sales: the three tickets are a radio group and a short form (name, email) goes
+  // straight to Paystack. The form uses the sheet's own checkout code (checkout.js):
+  // the same validation, payload, messages, retry and analytics events.
+  import { onMount, tick } from 'svelte';
   import { TIERS } from '../../api/paystack/tiers.js';
   import { SALES_MODE, NEXT_EVENT } from './sales.js';
   import { holdLazy } from './lazyStore.js';
   import { motionPaused } from './motionPause.js';
+  import { savedUtm } from './utm.js';
+  import { startCheckout } from './checkout.js';
 
-  export let onOpenDrawer = () => {};
+  // Set by a ticket link (App.svelte, already validated by passLink.js). Applied when presetKey changes.
+  export let presetTier = null;
+  export let presetKey = 0;
+
+  // Base URL of the /pay/* server, as in RsvpDrawer. Unset means checkout is unavailable.
+  const API_BASE = (import.meta.env.VITE_PAY_API_BASE || '').replace(/\/$/, '');
 
   const salesOpen = SALES_MODE === 'open';
   const naira = (kobo) => `₦${(kobo / 100).toLocaleString('en-US')}`;
   const tickets = ['single', 'double', 'group3'].map((id) => TIERS[id]);
+
+  let tierId = 'single';
+  $: if (presetKey) tierId = presetTier || 'single';
+  let attendeeName = '';
+  let attendeeEmail = '';
+  let errors = {}; // field -> message, from checkout.js
+  let formError = '';
+  let paying = false;
+  let form;
+
+  async function pay() {
+    if (paying) return;
+    formError = '';
+    paying = true;
+    const out = await startCheckout(API_BASE, { tierId, name: attendeeName, email: attendeeEmail, utm: savedUtm() });
+    paying = false;
+    errors = out.errors ?? {};
+    if (out.errors) {
+      await tick();
+      const first = Object.keys(out.errors)[0];
+      const field = first === 'tier' ? form.querySelector('input[name="strip-tier"]') : form.querySelector(`#strip-${first}`);
+      field?.focus();
+      return;
+    }
+    if (out.error) formError = out.error;
+    else window.location.assign(out.url);
+  }
+  const clear = (key) => {
+    if (errors[key]) errors = { ...errors, [key]: undefined };
+  };
 
   let posterBox;
   let poster = '';
@@ -81,18 +121,64 @@
       <p class="where">{NEXT_EVENT.venueShort} <span aria-hidden="true">·</span> An indie movie night and painting experience</p>
 
       {#if salesOpen}
-        <ul class="tickets" aria-label="Tickets">
-          {#each tickets as t}
-            <li>
-              <button type="button" class="ticket ui-action" on:click={() => onOpenDrawer(t.id)}>
-                <span class="name">{t.name}<span class="admits">Admits {t.admits}</span></span>
-                <span class="price">{naira(t.amountKobo)}</span>
-              </button>
-            </li>
-          {/each}
-        </ul>
-        <button type="button" class="cta ui-action" on:click={() => onOpenDrawer()}>Get your OOO pass <span aria-hidden="true">→</span></button>
-        <p class="fee">The Paystack fee is added at checkout.</p>
+        <form class="buy" bind:this={form} on:submit|preventDefault={pay} novalidate>
+          <fieldset class="tier-set" aria-describedby={errors.tier ? 'strip-tier-error' : undefined}>
+            <legend class="sr-only">Choose your ticket</legend>
+            <ul class="tickets">
+              {#each tickets as t}
+                <li>
+                  <label class="ticket ui-action" class:selected={tierId === t.id}>
+                    <input class="sr-only" type="radio" name="strip-tier" value={t.id} bind:group={tierId} on:change={() => clear('tier')} />
+                    <span class="dot" aria-hidden="true"></span>
+                    <span class="name">{t.name}<span class="admits">Admits {t.admits}</span></span>
+                    <span class="price">{naira(t.amountKobo)}</span>
+                  </label>
+                </li>
+              {/each}
+            </ul>
+            {#if errors.tier}<p id="strip-tier-error" class="field-error">{errors.tier}</p>{/if}
+          </fieldset>
+
+          <div class="field">
+            <label for="strip-name">Name / Alias</label>
+            <input
+              id="strip-name"
+              type="text"
+              autocomplete="name"
+              placeholder="e.g. Tunde (Offline)"
+              bind:value={attendeeName}
+              on:input={() => clear('name')}
+              aria-invalid={Boolean(errors.name)}
+              aria-describedby={errors.name ? 'strip-name-error' : undefined}
+            />
+            {#if errors.name}<p id="strip-name-error" class="field-error">{errors.name}</p>{/if}
+          </div>
+
+          <div class="field">
+            <label for="strip-email">Email (for your Paystack receipt)</label>
+            <input
+              id="strip-email"
+              type="email"
+              autocomplete="email"
+              inputmode="email"
+              placeholder="you@example.com"
+              bind:value={attendeeEmail}
+              on:input={() => clear('email')}
+              aria-invalid={Boolean(errors.email)}
+              aria-describedby={errors.email ? 'strip-email-error' : undefined}
+            />
+            {#if errors.email}<p id="strip-email-error" class="field-error">{errors.email}</p>{/if}
+          </div>
+
+          <p class="privacy">By continuing you agree to our <a href="#/privacy" target="_blank" rel="noopener">privacy notice</a>.</p>
+
+          {#if formError}<p class="field-error form-error" role="alert">{formError}</p>{/if}
+
+          <button type="submit" class="cta ui-action" disabled={paying} aria-describedby="strip-fee">
+            {#if paying}Opening Paystack…{:else}Pay with Paystack <span aria-hidden="true">→</span>{/if}
+          </button>
+          <p id="strip-fee" class="fee">The Paystack fee is added at checkout.</p>
+        </form>
       {:else}
         <p class="closed">Passes are not on sale yet.</p>
       {/if}
@@ -123,11 +209,15 @@
   .times { margin: 0 0 8px; font-size: 15px; }
   .times span, .where span { margin: 0 6px; }
   .where { margin: 0 0 26px; color: var(--muted); font-size: 14px; line-height: 1.7; }
-  .tickets { list-style: none; margin: 0 0 22px; padding: 0; display: grid; gap: 10px; max-width: 470px; }
+  .buy { max-width: 470px; }
+  .tier-set { margin: 0; padding: 0; border: 0; min-width: 0; }
+  .tickets { list-style: none; margin: 0 0 22px; padding: 0; display: grid; gap: 10px; }
   .ticket {
     width: 100%;
+    box-sizing: border-box;
+    min-height: 44px;
     display: flex;
-    justify-content: space-between;
+    gap: 14px;
     align-items: center;
     padding: 14px 18px;
     border: 1px solid var(--border-soft-deep);
@@ -138,16 +228,49 @@
     cursor: pointer;
   }
   .ticket:hover { border-color: var(--deep); }
+  .ticket.selected { border-color: var(--deep); box-shadow: inset 0 0 0 1px var(--deep); }
   /* Dark theme: --deep turns pale mint, so the button text goes dark (as .pass-button in app.css). */
   :global(html[data-theme="dark"]) .cta { color: #1c2921; }
-  .ticket:focus-visible, .cta:focus-visible { outline: 2px solid var(--deep); outline-offset: 3px; }
-  .name { display: flex; flex-direction: column; font: 400 20px/1.2 var(--serif); }
+  .ticket:has(input:focus-visible), .cta:focus-visible { outline: 2px solid var(--deep); outline-offset: 3px; }
+  .dot {
+    flex: none;
+    width: 18px;
+    height: 18px;
+    box-sizing: border-box;
+    border: 2px solid var(--deep);
+    border-radius: 50%;
+  }
+  .selected .dot { background: radial-gradient(circle, var(--deep) 0 4px, transparent 5px); }
+  .name { flex: 1; display: flex; flex-direction: column; font: 400 20px/1.2 var(--serif); }
   .admits { font: 400 13px/1.4 var(--sans); color: var(--muted); }
   .price { font-weight: 600; font-variant-numeric: tabular-nums; }
+  .field { display: flex; flex-direction: column; gap: 6px; margin: 0 0 16px; }
+  .field label { font: 600 14px/1.4 var(--sans); }
+  .field input {
+    box-sizing: border-box;
+    width: 100%;
+    min-height: 48px;
+    padding: 12px 14px;
+    border: 1.5px solid var(--border-soft-deep);
+    border-radius: 8px;
+    background: var(--card-surface);
+    color: var(--ink);
+    font: 400 16px/1.3 var(--sans);
+  }
+  .field input::placeholder { color: var(--muted); opacity: 1; }
+  .field input:hover { border-color: var(--deep); }
+  .field input:focus-visible { outline: 2px solid var(--deep); outline-offset: 1px; }
+  .field input[aria-invalid="true"] { border-color: var(--pink-deep); }
+  .field-error { margin: 0; color: var(--pink-deep); font: 600 13px/1.4 var(--sans); }
+  .tier-set .field-error { margin: -12px 0 16px; }
+  .form-error { margin: 0 0 14px; }
+  .privacy { margin: 0 0 18px; color: var(--muted); font-size: 13px; line-height: 1.6; }
+  .privacy a { color: inherit; text-decoration: underline; text-underline-offset: 3px; }
   .cta {
     display: inline-flex;
     gap: 10px;
     align-items: center;
+    min-height: 48px;
     padding: 14px 26px;
     border: 0;
     border-radius: 999px;
@@ -156,6 +279,7 @@
     font: 600 16px/1 var(--sans);
     cursor: pointer;
   }
+  .cta:disabled { opacity: 0.7; cursor: progress; }
   .fee, .closed { margin: 12px 0 0; color: var(--muted); font-size: 13px; }
   @media (max-width: 760px) {
     .inner { grid-template-columns: minmax(0, 1fr); }
