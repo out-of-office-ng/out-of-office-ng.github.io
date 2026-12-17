@@ -3,7 +3,8 @@
 //   2. the visitor has granted consent (localStorage 'ooo_consent' = 'granted', set by a consent banner that is not built yet),
 //   3. the visitor has not asked not to be tracked (Do Not Track or Global Privacy Control).
 // Until the consent banner and the privacy notice are published (docs/privacy-notice-draft.md), nothing loads.
-const PIXEL_ID = import.meta.env.VITE_META_PIXEL_ID || '';
+// Optional chaining: under plain Node (the unit tests) import.meta.env is undefined.
+const PIXEL_ID = import.meta.env?.VITE_META_PIXEL_ID || '';
 
 function consented() {
   try {
