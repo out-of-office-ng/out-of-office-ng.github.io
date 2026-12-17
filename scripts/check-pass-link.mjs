@@ -75,8 +75,13 @@ try {
       page.on('pageerror', (error) => errors.push(error.message));
       await page.goto(`${base}/#pass`);
       const dialog = page.getByRole('dialog', { name: 'Claim Event Pass' });
-      await dialog.waitFor();
-      await dialog.getByRole('button', { name: 'Close sheet' }).click();
+      if (width >= 1024) {
+        // Wide screen: the link opened the sheet beside the poster.
+        await dialog.waitFor();
+        await dialog.getByRole('button', { name: 'Close sheet' }).click();
+      }
+      // Bring in the ticket cards below (a phone link only shows the film strip).
+      await page.evaluate(() => { location.hash = '#passes'; });
       for (const name of ['Double', 'Group of 3', 'Single']) {
         await page.locator('.tier-btn', { hasText: name }).click();
         await page.getByRole('button', { name: `Claim ${name} Ticket` }).click();
