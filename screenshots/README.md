@@ -1,0 +1,16 @@
+# Movie night 3D scene: screenshots for review (not for merge)
+
+Taken from branch claude/rich-water-horizon at f95f96d, local preview, Chromium with software WebGL (no GPU), Water: Rich.
+
+Phone, 390 x 844 (2x):
+1. `phone-1-hero-water.png`: hero water with the film strip.
+2. `phone-2-explore-rich-horizon.png`: explore view, dragged toward the horizon: no black band.
+3. `phone-3-about-props.png`: film strip props by #about.
+4. `phone-4-next-event-props.png`: clapperboard by #next-event.
+5. `phone-5-passes-props.png`: popcorn box by #passes.
+
+Scroll sequence (hero → #about → #next-event → #passes): `phone-scroll-1.png` … `phone-scroll-6.png`.
+
+Desktop, 1280 x 800: `desktop-next-event-props.png` (clapperboard and projector), `desktop-full-page.png` (full page).
+
+Not checked: a real phone, iOS Safari.
