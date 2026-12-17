@@ -181,10 +181,16 @@ export const fragmentShader = `
     vec2 wakeDelta = p - uWake.xy;
     float behind = -dot(wakeDelta, uWake.zw);
     float sideways = abs(dot(wakeDelta, vec2(-uWake.w, uWake.z)));
-    float wake = exp(-pow((sideways - behind * .31) / .055, 2.0)) * exp(-behind * 1.2) * smoothstep(.1, .5, behind);
+    // Far ahead of the boat, behind is large and negative: exp(-behind * k)
+    // overflows to infinity and 0 * infinity is NaN, drawn as a black band at
+    // the horizon (mediump floats on phones overflow from about e^11, so the band
+    // there is wide). The smoothstep is 0 for behind < .04, so clamping at 0
+    // changes nothing anywhere the wake is visible.
+    float wakeDecay = max(behind, 0.0);
+    float wake = exp(-pow((sideways - behind * .31) / .055, 2.0)) * exp(-wakeDecay * 1.2) * smoothstep(.1, .5, behind);
     col += vec3(.10, .15, .14) * wake;
     float wakeFoam = exp(-pow((sideways - behind * .31) / .13, 2.0))
-                   * exp(-behind * .82) * smoothstep(.04, .34, behind);
+                   * exp(-wakeDecay * .82) * smoothstep(.04, .34, behind);
     col = mix(col, vec3(.88, .95, .90), wakeFoam * (.10 + .13 * vEnvelope));
     col += vec3(.05, .075, .065) * ringWindow;
 
