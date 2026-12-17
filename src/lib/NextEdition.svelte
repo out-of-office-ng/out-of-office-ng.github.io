@@ -29,6 +29,23 @@
   const naira = (kobo) => `₦${(kobo / 100).toLocaleString('en-US')}`;
   const tickets = ['single', 'double', 'group3'].map((id) => TIERS[id]);
 
+  // Countdown to the doors (Sunday 20 December, 5PM Lagos time, WAT = UTC+1), whatever the
+  // visitor's own timezone. During the event it says so; afterwards it is gone.
+  const DOORS = Date.parse('2026-12-20T17:00:00+01:00');
+  const CLOSE = Date.parse('2026-12-20T22:00:00+01:00');
+  let now = Date.now();
+  onMount(() => {
+    const clock = setInterval(() => (now = Date.now()), 1000);
+    return () => clearInterval(clock);
+  });
+  const two = (n) => String(n).padStart(2, '0');
+  $: left = Math.max(0, DOORS - now);
+  $: cd = { d: Math.floor(left / 864e5), h: Math.floor(left / 36e5) % 24, m: Math.floor(left / 6e4) % 60, s: Math.floor(left / 1e3) % 60 };
+  $: phase = now < DOORS ? 'before' : now < CLOSE ? 'live' : 'after';
+  // Read out at minute precision (a timer is not announced on every tick).
+  const unit = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
+  $: countdownLabel = `Doors open in ${[cd.d && unit(cd.d, 'day'), (cd.d || cd.h) && unit(cd.h, 'hour'), unit(cd.m, 'minute')].filter(Boolean).join(', ')}`;
+
   let tierId = 'single';
   $: if (presetKey) tierId = presetTier || 'single';
   let attendeeName = '';
@@ -132,6 +149,16 @@
       <p class="eyebrow">NEXT EDITION · {NEXT_EVENT.code.replace('OOO ', '')}</p>
       <h2 id="next-edition-title">Open Canvas<br />Movie Night.</h2>
       <p class="when"><strong>Sunday 20 December · 5PM to 10PM</strong></p>
+      {#if phase === 'before'}
+        <p class="countdown" role="timer" aria-label={countdownLabel}>
+          <span class="unit"><span class="num">{cd.d}</span><span class="lbl">days</span></span>
+          <span class="unit"><span class="num">{two(cd.h)}</span><span class="lbl">hrs</span></span>
+          <span class="unit"><span class="num">{two(cd.m)}</span><span class="lbl">min</span></span>
+          <span class="unit"><span class="num">{two(cd.s)}</span><span class="lbl">sec</span></span>
+        </p>
+      {:else if phase === 'live'}
+        <p class="countdown live"><span class="dot" aria-hidden="true"></span>Happening now, until 10PM</p>
+      {/if}
       <p class="times">Painting starts at 5:30PM <span aria-hidden="true">·</span> The movie starts at 7:30PM</p>
       <p class="where">{NEXT_EVENT.venueShort} <span aria-hidden="true">·</span> An indie movie night and painting experience</p>
 
@@ -224,6 +251,15 @@
   }
   .poster :global(svg) { display: block; width: 100%; height: 100%; }
   .when { margin: 22px 0 6px; font-size: 18px; }
+  .countdown { display: flex; gap: 8px; margin: 10px 0 14px; padding: 0; }
+  .countdown .unit {
+    display: flex; flex-direction: column; align-items: center; min-width: 54px; padding: 8px 6px 6px;
+    border: 1px solid var(--border-soft-deep); border-radius: 8px; background: var(--card-surface); color: var(--ink);
+  }
+  .countdown .num { font: 600 22px/1 var(--sans); font-variant-numeric: tabular-nums; }
+  .countdown .lbl { margin-top: 4px; color: var(--muted); font: 500 11px/1 var(--sans); letter-spacing: .08em; text-transform: uppercase; }
+  .countdown.live { align-items: center; gap: 8px; font-weight: 600; font-size: 15px; }
+  .countdown .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--pink-deep, #D45A82); }
   .times { margin: 0 0 8px; font-size: 15px; }
   .times span, .where span { margin: 0 6px; }
   .where { margin: 0 0 26px; color: var(--muted); font-size: 14px; line-height: 1.7; }
