@@ -179,7 +179,7 @@ try {
         if (shots) await page.screenshot({ path: `${shots}-${theme}-${w}x${h}-${view}.png` });
         const runs = await page.evaluate(textRuns);
         const hide = await page.addStyleTag({ content: '.explore-hint, .explore-actions button { color: transparent !important; }' });
-        for (let n = 0; n < 2; n++) { // the water moves: two frames per view
+        for (let n = 0; n < 3; n++) { // the water moves: three frames per view
           const png = await page.screenshot();
           const res = await page.evaluate(worstContrast, { b64: png.toString('base64'), runs: runs.map(({ color, rects }) => ({ color, rects })) });
           res.forEach((r, i) => {
