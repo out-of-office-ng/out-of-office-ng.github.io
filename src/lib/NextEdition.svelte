@@ -136,7 +136,7 @@
                 </li>
               {/each}
             </ul>
-            {#if errors.tier}<p id="strip-tier-error" class="field-error">{errors.tier}</p>{/if}
+            {#if errors.tier}<p id="strip-tier-error" class="field-error" role="alert">{errors.tier}</p>{/if}
           </fieldset>
 
           <div class="field">
@@ -151,7 +151,7 @@
               aria-invalid={Boolean(errors.name)}
               aria-describedby={errors.name ? 'strip-name-error' : undefined}
             />
-            {#if errors.name}<p id="strip-name-error" class="field-error">{errors.name}</p>{/if}
+            {#if errors.name}<p id="strip-name-error" class="field-error" role="alert">{errors.name}</p>{/if}
           </div>
 
           <div class="field">
@@ -167,7 +167,7 @@
               aria-invalid={Boolean(errors.email)}
               aria-describedby={errors.email ? 'strip-email-error' : undefined}
             />
-            {#if errors.email}<p id="strip-email-error" class="field-error">{errors.email}</p>{/if}
+            {#if errors.email}<p id="strip-email-error" class="field-error" role="alert">{errors.email}</p>{/if}
           </div>
 
           <p class="privacy">By continuing you agree to our <a href="#/privacy" target="_blank" rel="noopener">privacy notice</a>.</p>
