@@ -23,7 +23,7 @@
   const loadPrivacy = () => import('./lib/PrivacyNotice.svelte');
   const loadTrail = () => import('./lib/EventTrail.svelte');
   const loadDrawer = () => import('./lib/RsvpDrawer.svelte');
-  // Games Day props (their code and .glb models) load once the page has loaded and
+  // Movie Night props (their code and the footer walkers' .glb models) load once the page has loaded and
   // the browser is idle, so on a phone they do not share bandwidth with the Next
   // edition poster, the first screen's largest paint.
   const afterLoadIdle = () => new Promise((resolve) => {
@@ -31,7 +31,7 @@
     if (document.readyState === 'complete') idle();
     else window.addEventListener('load', idle, { once: true });
   });
-  const loadGameProps = () => afterLoadIdle().then(() => import('./lib/GameProps.svelte'));
+  const loadMovieProps = () => afterLoadIdle().then(() => import('./lib/MovieProps.svelte'));
   // Loaded on first open, so the generator's code is not in the first page load.
   const loadOooGen = () => import('./lib/OooGeneratorModal.svelte');
 
@@ -249,7 +249,7 @@
   </main>
   <LazySection load={loadFooter} />
   <!-- If the 3D files fail to load, the page keeps its still look with no error. -->
-  {#await loadGameProps() then { default: GameProps }}<GameProps />{:catch}{/await}
+  {#await loadMovieProps() then { default: MovieProps }}<MovieProps />{:catch}{/await}
 
 {/if}
 

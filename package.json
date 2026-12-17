@@ -8,7 +8,7 @@
     "build": "vite build",
     "preview": "vite preview",
     "test": "node --test api/paystack/*.test.js src/lib/*.test.js",
-    "check": "npm test && npm run build && node scripts/a11y-check.mjs"
+    "check": "npm test && npm run build && node scripts/a11y-check.mjs && node scripts/water-horizon-check.mjs"
   },
   "devDependencies": {
     "@sveltejs/vite-plugin-svelte": "^7.1.2",

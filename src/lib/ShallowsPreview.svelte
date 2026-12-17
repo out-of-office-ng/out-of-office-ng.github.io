@@ -8,7 +8,7 @@
 <div class="hero-copy">
   <p class="eyebrow">OUT OF OFFICE</p>
   <h1 tabindex="-1">Make room for<br />a day off.</h1>
-  <p class="description">Music, art and games with people in Lagos.<br />See where Out of Office has been.</p>
+  <p class="description">Music, art and film with people in Lagos.<br />See where Out of Office has been.</p>
   <p class="event-status">{NEXT_EVENT.code} <span aria-hidden="true">·</span> {NEXT_EVENT.when}<br /><span class="date-tba">{NEXT_EVENT.venueShort} · Passes are on sale</span></p>
   <button type="button" class="primary-button ui-action" on:click={onScrollToArchive}>See past editions</button>
 </div>
