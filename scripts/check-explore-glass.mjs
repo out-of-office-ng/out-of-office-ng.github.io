@@ -2,9 +2,9 @@
 //   node scripts/check-explore-glass.mjs     (serves the existing dist; run `npm run build` first)
 // Opens the water in explore mode at Water: Rich, in the light and the dark theme,
 // at 390x844 and 1440x900. For each case it checks that the explore card's
-// background is translucent and has a backdrop-filter blur, then looks at three
+// background is translucent and has a backdrop-filter blur, then looks at four
 // views (the start view, dragged toward the bright horizon, dragged down toward
-// the dark stones). In each view it hides the card's text (color: transparent),
+// the dark stones, and a fixed worst-case backdrop). In each view it hides the card's text (color: transparent),
 // screenshots the page and reads every pixel inside each text run's box: the hint
 // "Drag to wander. Tap to ripple." and each button label. The worst pixel gives
 // the contrast for that run; every run must reach 4.5:1 in every view.
@@ -19,6 +19,9 @@ import { fileURLToPath } from 'node:url';
 import { resolve } from 'node:path';
 
 const MIN_RATIO = 4.5;
+// Fixed backdrops for the 'floor' view. Real backdrops measured behind the card:
+// foam about rgb(205 207 205) at night, stones about rgb(121 132 125) by day.
+const FLOOR = { dark: 'rgb(215 220 216)', light: 'rgb(70 82 76)' };
 const root = fileURLToPath(new URL('..', import.meta.url));
 const viteBin = fileURLToPath(new URL('../node_modules/vite/bin/vite.js', import.meta.url));
 const dist = resolve(root, process.env.EXPLORE_GLASS_DIST || 'dist');
@@ -171,10 +174,19 @@ try {
         ['start', async () => {}],
         ['horizon', async () => { await drag(vp.width / 2, vp.height * 0.5, 0, -vp.height * 0.4); await drag(vp.width / 2, vp.height * 0.5, 0, -vp.height * 0.4); }],
         ['stones', async () => { await reset(); await drag(vp.width / 2, vp.height * 0.1, 0, vp.height * 0.4); await drag(vp.width / 2, vp.height * 0.1, 0, vp.height * 0.4); }],
+        // The live views depend on where the moving foam is when the frame is taken,
+        // so a weak tint can slip through. This view puts a fixed worst-case backdrop
+        // behind the card: brighter than any foam seen behind it in the dark theme,
+        // darker than any stones seen behind it in the light theme.
+        ['floor', async () => {
+          const tag = await page.addStyleTag({ content: `.hero::after { content: ""; position: absolute; inset: 0; z-index: 1; pointer-events: none; background: ${FLOOR[theme]}; }` });
+          await page.waitForTimeout(200);
+          return () => tag.evaluate((el) => el.remove());
+        }],
       ];
       const worst = new Map();
       for (const [view, go] of views) {
-        await go();
+        const undo = await go();
         await page.evaluate(() => document.activeElement?.blur());
         if (shots) await page.screenshot({ path: `${shots}-${theme}-${w}x${h}-${view}.png` });
         const runs = await page.evaluate(textRuns);
@@ -189,6 +201,7 @@ try {
           await page.waitForTimeout(400);
         }
         await hide.evaluate((el) => el.remove());
+        if (undo) await undo();
       }
       for (const [text, r] of worst) {
         table.push({ case: name, text, ratio: r.ratio, view: r.view, color: r.color, bg: r.bg });
