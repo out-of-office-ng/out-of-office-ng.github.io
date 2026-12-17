@@ -17,7 +17,7 @@
       <h1 class="title">What we are</h1>
       <p class="manifesto">
         Out of Office is a Lagos community that makes room for a day off: music, art,
-        games and good company, away from the traffic, the deadlines and the pressure to grind.
+        paint, films and good company, away from the traffic, the deadlines and the pressure to grind.
       </p>
       <p class="manifesto">
         So far there have been three editions: The First Hangout, Open Canvas, and Release

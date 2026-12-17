@@ -21,6 +21,7 @@ function renderFrame() {
   ctx.updateSurf();
   ctx.updateWaveEnvelope();
   ctx.updateBoat();
+  ctx.updateFilmStrip();
   ctx.updateFish();
   ctx.updateOceanAudio();
 

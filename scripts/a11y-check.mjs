@@ -181,7 +181,7 @@ try {
 
   // d: the 3D files fail to load.
   {
-    const { context, page, errors } = await open({ block: /three-vendor|createShallows|GameProps|\.glb(\?|$)/ });
+    const { context, page, errors } = await open({ block: /three-vendor|createShallows|MovieProps|\.glb(\?|$)/ });
     await page.goto(base, { waitUntil: 'load' });
     await scrollThrough(page);
     await page.waitForTimeout(1500);
@@ -224,6 +224,25 @@ try {
     const frames = draws - before;
     report('e) reduced motion: no WebGL frames, no infinite animations', frames === 0 && infinite.length === 0,
       `${frames} WebGL draw calls in 1.5 s at rest, ${infinite.length} infinite animations${infinite.length ? ` (${infinite.slice(0, 3).join('; ')})` : ''}`);
+    await context.close();
+  }
+
+  // f: movie-night margin props: drawn in code, so the only models fetched are
+  // the two footer walkers; no page error while they load and draw.
+  {
+    const { context, page, errors } = await open();
+    const glbs = new Set();
+    page.on('request', (req) => { const m = /\/models\/([^/?]+\.glb)/.exec(req.url()); if (m) glbs.add(m[1]); });
+    await page.goto(base, { waitUntil: 'load' });
+    await scrollThrough(page);
+    await page.evaluate(() => document.querySelector('.page-footer')?.scrollIntoView());
+    await page.waitForFunction(() => document.querySelector('canvas.movie-props'), null, { timeout: 15000 }).catch(() => {});
+    await page.waitForTimeout(2500);
+    const canvas = await page.locator('canvas.movie-props').count();
+    const allowed = ['graduate-student-945ef0.glb', 'graffiti-artist-2deb3d.glb'];
+    const extra = [...glbs].filter((g) => !allowed.includes(g));
+    report('f) movie props: only the two walker models load, no page error', canvas === 1 && extra.length === 0 && errors.length === 0,
+      `canvas: ${canvas}, models: ${[...glbs].join(', ') || 'none'}${extra.length ? ` (unexpected: ${extra.join(', ')})` : ''}, ${errors.length} page errors${errors.length ? ` (${errors[0]})` : ''}`);
     await context.close();
   }
 } catch (err) {
