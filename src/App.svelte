@@ -111,12 +111,14 @@
     return target;
   }
 
-  // #pass (or #pass?tier=…): scroll to the pass section. Open sales also open the
+  // #pass (or #pass?tier=…): scroll to the film-strip section (NextEdition: the poster, the
+  // three ticket prices and the pass button), where the ad clicks land. Open sales also open the
   // sheet, with the tier preselected. Closed sales only scroll: no checkout from a link.
+  const PASS_LINK_SECTION = 'next-edition';
   async function applyPassLink(link) {
     const action = passLinkAction(link, SALES_MODE === 'open');
     if (startLinkPending) {
-      // The sheet is already open from the start. Only bring the pass section in
+      // The sheet is already open from the start. Only bring the film-strip section in
       // behind it, once the browser is idle, so it does not compete with the sheet.
       startLinkPending = false;
       // Wait until the sheet is on screen (on a slow network the CPU is idle while it
@@ -128,11 +130,11 @@
       await new Promise((resolve) => (window.requestIdleCallback ?? ((cb) => setTimeout(cb, 300)))(() => resolve(), { timeout: 2000 }));
       holdLazy.set(false);
       forceMountBelow.set(true);
-      await scrollToSettled('passes');
+      await scrollToSettled(PASS_LINK_SECTION);
       return;
     }
     forceMountBelow.set(true);
-    await scrollToSettled('passes');
+    await scrollToSettled(PASS_LINK_SECTION);
     if (action.openSheet) {
       presetTier = action.tier ?? 'single';
       presetKey += 1;

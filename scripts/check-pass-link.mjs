@@ -34,9 +34,9 @@ try {
       page.on('pageerror', (error) => errors.push(error.message));
       page.on('request', (request) => requests.push(request.url()));
       await page.goto(`${base}${path}`);
-      await page.waitForFunction(() => document.getElementById('passes')?.getBoundingClientRect().top < innerHeight);
-      const top = await page.locator('#passes').evaluate((el) => el.getBoundingClientRect().top);
-      assert.ok(top >= -2 && top < 200, `#passes scrolled into view for ${path} at ${width}px (top=${top})`);
+      await page.waitForFunction(() => document.getElementById('next-edition')?.getBoundingClientRect().top < innerHeight);
+      const top = await page.locator('#next-edition').evaluate((el) => el.getBoundingClientRect().top);
+      assert.ok(top >= -2 && top < 200, `#next-edition (film strip) scrolled into view for ${path} at ${width}px (top=${top})`);
 
       const dialog = page.getByRole('dialog', { name: 'Claim Event Pass' });
       if (salesMode === 'open') {
