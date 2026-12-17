@@ -245,6 +245,52 @@ try {
       `canvas: ${canvas}, models: ${[...glbs].join(', ') || 'none'}${extra.length ? ` (unexpected: ${extra.join(', ')})` : ''}, ${errors.length} page errors${errors.length ? ` (${errors[0]})` : ''}`);
     await context.close();
   }
+
+  // g: movie props sit fully on screen and cover no text, image, button or embed,
+  // at phone, tablet and desktop widths.
+  for (const [width, height] of [[390, 844], [768, 1024], [1280, 800], [1440, 900]]) {
+    const context = await browser.newContext({ viewport: { width, height } });
+    await context.route(/gc\.zgo\.at|goatcounter\.com/, (route) => route.fulfill({ status: 200, contentType: 'text/javascript', body: '' }));
+    const page = await context.newPage();
+    await page.goto(base, { waitUntil: 'load' });
+    await scrollThrough(page);
+    await page.waitForFunction(() => document.querySelector('canvas.movie-props')?.propsLayout, null, { timeout: 15000 }).catch(() => {});
+    const sels = ['#about', '#past-editions', '#next-event', '#passes', '.playlist-section'];
+    for (const sel of sels) {
+      await page.evaluate((s) => document.querySelector(s)?.scrollIntoView({ block: 'center' }), sel);
+      await page.mouse.wheel(0, 40);
+      await page.waitForTimeout(500);
+    }
+    const result = await page.evaluate((selList) => {
+      const canvas = document.querySelector('canvas.movie-props');
+      const props = canvas?.propsLayout?.() ?? [];
+      const bad = [];
+      for (const p of props) {
+        if (p.x0 < 0 || p.x1 > innerWidth) bad.push(`${p.kind} off screen (${Math.round(p.x0)}..${Math.round(p.x1)} of ${innerWidth})`);
+        const el = document.querySelector(p.sel);
+        const boxes = [];
+        const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT, { acceptNode: (n) => (n.nodeValue.trim() ? 1 : 2) });
+        const range = document.createRange();
+        for (let n = walker.nextNode(); n; n = walker.nextNode()) { range.selectNodeContents(n); for (const b of range.getClientRects()) boxes.push([b, `text "${n.nodeValue.trim().slice(0, 24)}"`]); }
+        for (const e of el.querySelectorAll('img, video, iframe, button, input, svg, [role="img"]')) boxes.push([e.getBoundingClientRect(), e.tagName.toLowerCase()]);
+        for (const [b, what] of boxes) {
+          if (b.width < 1 || b.height < 1) continue;
+          const y0 = b.top + scrollY, y1 = b.bottom + scrollY;
+          if (p.x0 < b.right && p.x1 > b.left && p.y0 < y1 && p.y1 > y0) { bad.push(`${p.kind} covers ${what}`); break; }
+        }
+      }
+      for (let i = 0; i < props.length; i++) for (let j = i + 1; j < props.length; j++) {
+        const a = props[i], c = props[j];
+        if (a.x0 < c.x1 && a.x1 > c.x0 && a.y0 < c.y1 && a.y1 > c.y0) bad.push(`${a.kind} overlaps ${c.kind}`);
+      }
+      return { kinds: props.map((p) => p.kind), bad };
+    }, sels);
+    const expected = width < 720 ? 6 : 8; // the projector and the brush are desktop only
+    const ok = result.bad.length === 0 && result.kinds.length >= Math.ceil(expected / 2);
+    report(`g) movie props at ${width}px: on screen, cover no text, no prop on another`, ok,
+      `${result.kinds.length} of ${expected} placed (${result.kinds.join(', ')})${result.bad.length ? `; ${result.bad.join('; ')}` : ''}`);
+    await context.close();
+  }
 } catch (err) {
   report('a11y-check ran to the end', false, err.message.split('\n')[0]);
 } finally {

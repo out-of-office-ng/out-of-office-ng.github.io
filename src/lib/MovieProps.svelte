@@ -157,6 +157,71 @@
       wake();
     })().catch(() => wake()); // A walker model failed to load: keep the other props, no page error.
 
+    // Placement: each prop sits fully on screen and covers no text, image, button
+    // or embed of its section. The preferred spot (side, y fraction, size) comes
+    // from SPOTS; when that box would overlap something, the nearest free spot
+    // in the section is used, at the same size or smaller; with no room at all
+    // the prop stays hidden. Worked out only when the width or the section's
+    // height changes, never per frame.
+    const SPREAD = { filmstrip: 1.35, projector: 1.7, walkers: 1.6 }; // drawn wider than tall
+    const BLOCKERS = 'img, video, iframe, button, input, select, textarea, canvas:not(.movie-props), svg, [role="img"]';
+    function obstacles(el, r) {
+      const out = [];
+      const add = (b) => { if (b.width > 1 && b.height > 1) out.push({ x0: b.left, x1: b.right, y0: b.top - r.top, y1: b.bottom - r.top }); };
+      const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT, { acceptNode: (n) => n.nodeValue.trim() ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_REJECT });
+      const range = document.createRange();
+      for (let n = walker.nextNode(); n; n = walker.nextNode()) { range.selectNodeContents(n); for (const b of range.getClientRects()) add(b); }
+      for (const b of el.querySelectorAll(BLOCKERS)) add(b.getBoundingClientRect());
+      // Cards and panels too (a background or a border), but not full-width bands.
+      for (const b of el.querySelectorAll('*')) {
+        const box = b.getBoundingClientRect(); if (box.width > innerWidth * .9 || box.width < 8) continue;
+        const cs = getComputedStyle(b);
+        if (cs.backgroundImage !== 'none' || !/rgba\(.*, 0\)|transparent/.test(cs.backgroundColor) || parseFloat(cs.borderTopWidth) + parseFloat(cs.borderLeftWidth) > 0) add(box);
+      }
+      return out;
+    }
+    function layout(it, el, r, phone) {
+      const base = phone ? it.spot.m : it.spot.d; if (!base) return null;
+      if (it.spot.kind === 'walkers') { // they stroll just above the footer, outside it: kept on screen only
+        const hw = base * SPREAD.walkers / 2 + 6;
+        return { cx: Math.min(innerWidth - hw, Math.max(hw, innerWidth - Math.max(base * .6, (innerWidth - Math.min(innerWidth, 1120)) / 4 + base * .55))), dy: r.height * (phone ? it.spot.my : it.spot.y) + base / 2, s: base };
+      }
+      const key = `${innerWidth}x${Math.round(r.height)}`;
+      if (it.lay && it.lay.key === key) return it.lay.v;
+      const obs = obstacles(el, r), pad = 10, edge = 6, left = it.spot.side === 'left';
+      // Props placed earlier in the same section are obstacles too.
+      for (const o of items) {
+        if (o === it || o.spot.sel !== it.spot.sel || !o.lay?.v || o.lay.key !== key) continue;
+        const { cx, dy, s } = o.lay.v, hw = s * (SPREAD[o.spot.kind] || 1.1) / 2;
+        obs.push({ x0: cx - hw, x1: cx + hw, y0: dy - s / 2, y1: dy + s / 2 });
+      }
+      const spread = SPREAD[it.spot.kind] || 1.1;
+      const free = (cx, dy, s) => { const hw = s * spread / 2 + pad, hh = s / 2 + pad;
+        return obs.every(o => cx + hw <= o.x0 || cx - hw >= o.x1 || dy + hh <= o.y0 || dy - hh >= o.y1); };
+      let v = null;
+      for (const s of [base, base * .8, base * .65]) {
+        const hw = s * spread / 2, minX = hw + edge, maxX = innerWidth - hw - edge; if (minX > maxX) continue;
+        const gutter = (innerWidth - Math.min(innerWidth, 1120)) / 4 + s * .55;
+        const xs = [left ? Math.max(minX, gutter) : Math.min(maxX, innerWidth - gutter), left ? minX : maxX];
+        const want = r.height * (phone ? it.spot.my : it.spot.y) + s / 2;
+        const lo = s / 2, hi = r.height - s / 2; if (lo > hi) continue;
+        for (let k = 0; k <= r.height / 12 && !v; k++) for (const sign of k ? [1, -1] : [1]) {
+          const dy = want + sign * k * 12; if (dy < lo || dy > hi) continue;
+          const cx = xs.find(x => free(x, dy, s)); if (cx !== undefined) { v = { cx, dy, s }; break; }
+        }
+        if (v) break;
+      }
+      it.lay = { key, v };
+      return v;
+    }
+
+    // Read-only hook for scripts/a11y-check.mjs (g): each prop's box, in page coordinates.
+    canvas.propsLayout = () => items.filter(it => it.lay?.v && it.spot.kind !== 'walkers').map(it => {
+      const el = document.querySelector(it.spot.sel), r = el.getBoundingClientRect(), { cx, dy, s } = it.lay.v;
+      const hw = s * (SPREAD[it.spot.kind] || 1.1) / 2;
+      return { kind: it.spot.kind, sel: it.spot.sel, x0: cx - hw, x1: cx + hw, y0: r.top + scrollY + dy - s / 2, y1: r.top + scrollY + dy + s / 2 };
+    });
+
     function frame(now) {
       raf = 0; const dt = Math.min(.05, (now - last) / 1000); last = now;
       const still = paused || reduce.matches;
@@ -165,10 +230,8 @@
       const unit = (2 * Math.tan(THREE.MathUtils.degToRad(15)) * 20) / innerHeight; const phone = innerWidth < 720;
       for (const it of items) {
         const el = document.querySelector(it.spot.sel); if (!el) { it.g.visible = false; continue; }
-        const r = el.getBoundingClientRect(); const px = phone ? it.spot.m : it.spot.d; if (!px) { it.g.visible = false; continue; }
-        const gutter = Math.max(px * .6, (innerWidth - Math.min(innerWidth, 1120)) / 4 + px * .55);
-        const cx = it.spot.side === 'left' ? (phone ? px * .3 : gutter) : innerWidth - (phone ? px * .3 : gutter);
-        const cy = r.top + r.height * (phone ? it.spot.my : it.spot.y) + px / 2;
+        const r = el.getBoundingClientRect(); const lay = layout(it, el, r, phone); if (!lay) { it.g.visible = false; continue; }
+        const px = lay.s, cx = lay.cx, cy = r.top + lay.dy;
         it.g.visible = cy > -px && cy < innerHeight + px; if (!it.g.visible) continue;
         it.g.position.set((cx - innerWidth / 2) * unit, -(cy - innerHeight / 2) * unit, 0); it.g.scale.setScalar(px * unit);
         const prog = THREE.MathUtils.clamp(1 - cy / innerHeight, 0, 1); const P = it.P;
