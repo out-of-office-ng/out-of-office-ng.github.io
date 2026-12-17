@@ -34,12 +34,19 @@ try {
       page.on('pageerror', (error) => errors.push(error.message));
       page.on('request', (request) => requests.push(request.url()));
       await page.goto(`${base}${path}`);
-      await page.waitForFunction(() => document.getElementById('passes')?.getBoundingClientRect().top < innerHeight);
-      const top = await page.locator('#passes').evaluate((el) => el.getBoundingClientRect().top);
-      assert.ok(top >= -2 && top < 200, `#passes scrolled into view for ${path} at ${width}px (top=${top})`);
+      await page.waitForFunction(() => document.getElementById('next-edition')?.getBoundingClientRect().top < innerHeight);
+      const top = await page.locator('#next-edition').evaluate((el) => el.getBoundingClientRect().top);
+      assert.ok(top >= -2 && top < 200, `#next-edition (film strip) scrolled into view for ${path} at ${width}px (top=${top})`);
 
       const dialog = page.getByRole('dialog', { name: 'Claim Event Pass' });
       if (salesMode === 'open') {
+        if (width < 1024) {
+          // Phone: the poster first, the sheet closed; the strip's button opens it with the tier.
+          await page.waitForTimeout(600);
+          assert.equal(await page.getByRole('dialog').count(), 0, `${path} at ${width}px must not cover the poster with the sheet`);
+          await page.locator('#next-edition').getByRole('button', { name: /Get your OOO pass/ }).click();
+        }
+        // Wide screen: the sheet opens by itself, beside the poster.
         await dialog.waitFor();
         // The chosen tier is the one card with the active class.
         const active = await dialog.locator('.tier-card.active').innerText();
@@ -68,8 +75,13 @@ try {
       page.on('pageerror', (error) => errors.push(error.message));
       await page.goto(`${base}/#pass`);
       const dialog = page.getByRole('dialog', { name: 'Claim Event Pass' });
-      await dialog.waitFor();
-      await dialog.getByRole('button', { name: 'Close sheet' }).click();
+      if (width >= 1024) {
+        // Wide screen: the link opened the sheet beside the poster.
+        await dialog.waitFor();
+        await dialog.getByRole('button', { name: 'Close sheet' }).click();
+      }
+      // Bring in the ticket cards below (a phone link only shows the film strip).
+      await page.evaluate(() => { location.hash = '#passes'; });
       for (const name of ['Double', 'Group of 3', 'Single']) {
         await page.locator('.tier-btn', { hasText: name }).click();
         await page.getByRole('button', { name: `Claim ${name} Ticket` }).click();
