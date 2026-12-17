@@ -14,10 +14,10 @@
   </div>
   <div class="collage" aria-label="Out of Office postcards">
     <figure class="postcard">
-      <img src={postcardImg} alt="Greetings from Out of Office — original brand postcard" loading="lazy" />
+      <img src={postcardImg} alt="Greetings from Out of Office — original brand postcard" width="545" height="545" loading="lazy" />
     </figure>
     <figure class="stamp-photo">
-      <img src={stampImg} alt="Out of Office postage stamp" loading="lazy" />
+      <img src={stampImg} alt="Out of Office postage stamp" width="736" height="920" loading="lazy" />
     </figure>
     <p class="paper-note">Permission to disconnect,<br />granted.</p>
   </div>

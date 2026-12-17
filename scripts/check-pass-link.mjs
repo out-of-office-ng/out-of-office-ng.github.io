@@ -1,4 +1,5 @@
-// Browser check for the #pass deep link. Needs a running preview (UX_BASE_URL,
+// Browser check for the #pass deep link: it lands on the film strip with the link's ticket
+// chosen in the strip's form, and never opens the sheet (phone or wide screen). Needs a running preview (UX_BASE_URL,
 // default http://127.0.0.1:5174) and CHROMIUM_PATH. It reads SALES_MODE from
 // src/lib/sales.js, so the same run checks whichever mode the build has.
 import { chromium } from 'playwright';
@@ -7,6 +8,11 @@ import { readFile } from 'node:fs/promises';
 
 const base = process.env.UX_BASE_URL || 'http://127.0.0.1:5174';
 const salesMode = /export const SALES_MODE = '(\w+)'/.exec(await readFile('src/lib/sales.js', 'utf8'))[1];
+// Never reach live analytics, the payment Worker or Paystack from this check.
+const blockLive = (context) => Promise.all([
+  context.route(/gc\.zgo\.at|goatcounter/, (route) => route.fulfill({ status: 200, contentType: 'text/javascript', body: '' })),
+  context.route(/paystack\.(co|com)|workers\.dev/, (route) => route.fulfill({ status: 200, body: '' })),
+]);
 const launchOptions = {
   executablePath: process.env.CHROMIUM_PATH,
   headless: true,
@@ -28,7 +34,9 @@ const browser = await chromium.launch(launchOptions);
 try {
   for (const width of [390, 1440]) {
     for (const { path, selected } of cases) {
-      const page = await browser.newPage({ viewport: { width, height: 900 }, reducedMotion: 'reduce' });
+      const context = await browser.newContext({ viewport: { width, height: 900 }, reducedMotion: 'reduce' });
+      await blockLive(context);
+      const page = await context.newPage();
       const errors = [];
       const requests = [];
       page.on('pageerror', (error) => errors.push(error.message));
@@ -40,17 +48,19 @@ try {
 
       const dialog = page.getByRole('dialog', { name: 'Claim Event Pass' });
       if (salesMode === 'open') {
-        if (width < 1024) {
-          // Phone: the poster first, the sheet closed; the strip's button opens it with the tier.
-          await page.waitForTimeout(600);
-          assert.equal(await page.getByRole('dialog').count(), 0, `${path} at ${width}px must not cover the poster with the sheet`);
-          await page.locator('#next-edition').getByRole('button', { name: /Get your OOO pass/ }).click();
-        }
-        // Wide screen: the sheet opens by itself, beside the poster.
+        // Phone and wide screen alike: the strip's own form, with the link's ticket chosen; no sheet.
+        await page.waitForTimeout(600);
+        assert.equal(await page.getByRole('dialog').count(), 0, `${path} at ${width}px must not open the sheet (the strip has the form)`);
+        const strip = page.locator('#next-edition');
+        assert.ok(await strip.getByRole('button', { name: /Pay with Paystack/ }).isVisible(), `${path} at ${width}px shows the strip's Pay with Paystack button`);
+        const checked = strip.getByRole('radio', { checked: true });
+        assert.equal(await checked.count(), 1, 'exactly one ticket is chosen');
+        assert.match(await checked.evaluate((el) => el.closest('label').innerText), new RegExp(selected), `${path} preselects ${selected} on the strip`);
+        // The header's pass button still opens the sheet, on the link's ticket.
+        await page.getByRole('button', { name: /OOO pass/ }).first().click();
         await dialog.waitFor();
-        // The chosen tier is the one card with the active class.
         const active = await dialog.locator('.tier-card.active').innerText();
-        assert.match(active, new RegExp(selected), `${path} preselects ${selected}`);
+        assert.match(active, new RegExp(selected), `${path}: the header button opens the sheet on ${selected}`);
       } else {
         // Closed sales: the section shows its closed state and no checkout sheet opens.
         await page.waitForTimeout(600);
@@ -62,7 +72,7 @@ try {
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true, `No horizontal overflow at ${width}`);
       assert.deepEqual(errors, [], `No page errors for ${path}`);
       console.log(`ok ${width}px ${path} (sales ${salesMode})`);
-      await page.close();
+      await context.close();
     }
   }
 
@@ -70,17 +80,14 @@ try {
   // plain open afterwards (header button) goes back to Single.
   if (salesMode === 'open') {
     for (const width of [390, 1440]) {
-      const page = await browser.newPage({ viewport: { width, height: 900 }, reducedMotion: 'reduce' });
+      const context = await browser.newContext({ viewport: { width, height: 900 }, reducedMotion: 'reduce' });
+      await blockLive(context);
+      const page = await context.newPage();
       const errors = [];
       page.on('pageerror', (error) => errors.push(error.message));
       await page.goto(`${base}/#pass`);
       const dialog = page.getByRole('dialog', { name: 'Claim Event Pass' });
-      if (width >= 1024) {
-        // Wide screen: the link opened the sheet beside the poster.
-        await dialog.waitFor();
-        await dialog.getByRole('button', { name: 'Close sheet' }).click();
-      }
-      // Bring in the ticket cards below (a phone link only shows the film strip).
+      // Bring in the ticket cards below (a link only shows the film strip, with no sheet).
       await page.evaluate(() => { location.hash = '#passes'; });
       for (const name of ['Double', 'Group of 3', 'Single']) {
         await page.locator('.tier-btn', { hasText: name }).click();
@@ -100,7 +107,7 @@ try {
       assert.match(await dialog.locator('.tier-card.active').innerText(), /Single/, `header open after a card choice resets to Single at ${width}px`);
       assert.deepEqual(errors, [], `No page errors on the ticket card at ${width}px`);
       console.log(`ok ${width}px ticket card choice carries into the sheet`);
-      await page.close();
+      await context.close();
     }
   }
 } finally {

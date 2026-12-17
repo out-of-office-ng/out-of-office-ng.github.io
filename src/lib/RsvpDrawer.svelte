@@ -5,7 +5,9 @@
   import { dialogDuration } from './motion.js';
   import { dialogFocus } from './dialogFocus.js';
   import { savedUtm } from './utm.js';
-  import { CHECKOUT_DOWN, requestCheckout, fetchPass } from './rsvpApi.js';
+  import { fetchPass } from './rsvpApi.js';
+  import { startCheckout as requestPass } from './checkout.js';
+  import { TIERS as SERVER_TIERS } from '../../api/paystack/tiers.js';
   import { SALES_MODE, NEXT_EVENT } from './sales.js';
   import { ticketFromRef, firstName, directionsUrl, icsText, shareText, SHARE_URL } from './youreIn.js';
 
@@ -36,40 +38,43 @@
   let returnReference = null;
   let verifying = false;
   let verifyError = '';
-  // Inline feedback, shown in the step that owns the action (no toasts).
-  let nameError = false;
-  let emailError = false;
+  // Inline feedback, shown in the step that owns the action (no toasts). '' = no error,
+  // else the message from checkout.js (the film strip shows the same ones).
+  let nameError = '';
+  let emailError = '';
   let checkoutError = '';
 
-  // Names and prices as confirmed by J03. The server's tiers table
-  // (api/paystack/tiers.js) is what actually charges and must match these.
-  const TIERS = [
-    { id: 'single', name: 'Single', price: '₦10,000', desc: 'Gives you access to the event, with refreshments and art supplies.' },
-    { id: 'double', name: 'Double', price: '₦20,000', desc: 'Admits 2 people into the event, with refreshments and art supplies.' },
-    { id: 'group3', name: 'Group of 3', price: '₦30,000', desc: 'Admits 3 people into the event, with refreshments and art supplies.' }
-  ];
+  // Names and prices come from the server's tiers table (api/paystack/tiers.js), the one
+  // that charges, so what the sheet shows cannot drift from what is paid.
+  const TIER_DESC = {
+    single: 'Gives you access to the event, with refreshments and art supplies.',
+    double: 'Admits 2 people into the event, with refreshments and art supplies.',
+    group3: 'Admits 3 people into the event, with refreshments and art supplies.'
+  };
+  const TIERS = ['single', 'double', 'group3'].map((id) => ({
+    id, name: SERVER_TIERS[id].name, price: `₦${(SERVER_TIERS[id].amountKobo / 100).toLocaleString('en-US')}`, desc: TIER_DESC[id]
+  }));
 
   // Asks the server to start a payment; on success the visitor goes to Paystack.
+  // Validation and the payload are shared with the film strip (checkout.js).
   async function startCheckout() {
-    nameError = !attendeeName.trim();
-    emailError = !attendeeEmail.trim();
     checkoutError = '';
-    if (nameError || emailError) return;
-    if (!API_BASE) {
-      checkoutError = CHECKOUT_DOWN;
+    const fields = { tierId: selectedTierId, name: attendeeName, email: attendeeEmail, utm: savedUtm() };
+    paying = true;
+    const out = await requestPass(API_BASE, fields);
+    // Leaving for Paystack: keep the button busy until the page goes, so a second click
+    // cannot start a second order. A return through the back button resets it (pageshow),
+    // and so does a 10 s timeout if the page is still here.
+    if (out.url) {
+      window.location.assign(out.url);
+      setTimeout(() => { paying = false; }, 10000); // navigation stopped: usable again
       return;
     }
-
-    paying = true;
-    const out = await requestCheckout(API_BASE, {
-      tierId: selectedTierId,
-      name: attendeeName.trim(),
-      email: attendeeEmail.trim(),
-      utm: savedUtm()
-    });
     paying = false;
+    nameError = out.errors?.name ?? '';
+    emailError = out.errors?.email ?? '';
+    if (out.errors) return;
     if (out.error) checkoutError = out.error;
-    else window.location.assign(out.url);
   }
 
   // Paystack sends the visitor back with a reference. The pass appears only if
@@ -148,14 +153,14 @@
     returnReference = null;
     verifyError = '';
     paying = false;
-    nameError = emailError = false;
+    nameError = emailError = '';
     checkoutError = '';
     ticketNo = null;
     onClose();
   }
 </script>
 
-<svelte:window on:keydown={(e) => isOpen && e.key === 'Escape' && resetAndClose()} />
+<svelte:window on:keydown={(e) => isOpen && e.key === 'Escape' && resetAndClose()} on:pageshow={(event) => { if (event.persisted) paying = false; }} />
 
 {#if isOpen || returnReference}
   <div
@@ -279,10 +284,10 @@
                 class="input"
                 placeholder="e.g. Tunde (Offline)"
                 bind:value={attendeeName}
-                on:input={() => (nameError = false)}
-                aria-invalid={nameError}
+                on:input={() => (nameError = '')}
+                aria-invalid={Boolean(nameError)}
               />
-              {#if nameError}<p class="field-error" role="alert">Name required to issue your pass.</p>{/if}
+              {#if nameError}<p class="field-error" role="alert">{nameError}</p>{/if}
             </div>
 
             <div class="form-group">
@@ -293,10 +298,10 @@
                 class="input"
                 placeholder="you@example.com"
                 bind:value={attendeeEmail}
-                on:input={() => (emailError = false)}
-                aria-invalid={emailError}
+                on:input={() => (emailError = '')}
+                aria-invalid={Boolean(emailError)}
               />
-              {#if emailError}<p class="field-error" role="alert">Email required for your receipt.</p>{/if}
+              {#if emailError}<p class="field-error" role="alert">{emailError}</p>{/if}
             </div>
 
             {#if checkoutError}

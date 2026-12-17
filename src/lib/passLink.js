@@ -4,7 +4,7 @@
 //   /#pass?tier=double     (the query is read from the hash)
 // tier is optional. An unknown or missing tier means no preselection.
 // Links shared before 10 Dec 2026 still work: standard opens single, couple opens double.
-// Payment never leaves the site here: the sheet still goes through the ooo-pay Worker.
+// Payment never leaves the site here: the strip and the sheet both go through the ooo-pay Worker.
 export const PASS_TIER_IDS = ['single', 'double', 'group3'];
 export const LEGACY_PASS_TIER_IDS = { standard: 'single', couple: 'double', group: 'group3' };
 
@@ -24,11 +24,13 @@ export function parsePassLink(hash = '', search = '') {
   return { tier };
 }
 
-// What a pass link does. Closed sales scroll to the pass section and show its
-// closed state, but never open the sheet, so a link cannot start a checkout.
+// What a pass link does: scroll to the film strip (NextEdition), where the ticket form is.
+// It never opens the sheet, on any screen size (17 Dec 2026: the strip has its own form).
+// Open sales: tier is the ticket to choose on the strip (null = leave the default).
+// Closed sales: the strip shows its closed state and tier is null, so a link cannot start a checkout.
 export function passLinkAction(link, salesOpen) {
   if (!link) return null;
-  return { scroll: true, openSheet: salesOpen, tier: salesOpen ? link.tier : null };
+  return { scroll: true, openSheet: false, tier: salesOpen ? link.tier : null };
 }
 
 // Broken ticket links (15 Dec 2026). Shared links reach the site in forms that used to land on the homepage:

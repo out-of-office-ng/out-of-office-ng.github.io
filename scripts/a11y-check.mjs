@@ -186,9 +186,11 @@ try {
     await scrollThrough(page);
     await page.waitForTimeout(1500);
     const h1 = await page.locator('h1').count();
-    const tickets = await page.locator('#next-edition button.ticket').count();
-    report('d) 3D files blocked: no page error, h1 and ticket buttons present', errors.length === 0 && h1 > 0 && tickets > 0,
-      `${errors.length} page errors${errors.length ? ` (${errors[0]})` : ''}, h1: ${h1}, ticket buttons: ${tickets}`);
+    // The film strip's tickets are radio buttons in its checkout form (NextEdition), with a Pay button.
+    const tickets = await page.locator('#next-edition input[type="radio"][name="strip-tier"]').count();
+    const pay = await page.locator('#next-edition button[type="submit"]').count();
+    report('d) 3D files blocked: no page error, h1 and ticket choices present', errors.length === 0 && h1 > 0 && tickets > 0 && pay > 0,
+      `${errors.length} page errors${errors.length ? ` (${errors[0]})` : ''}, h1: ${h1}, ticket choices: ${tickets}, pay buttons: ${pay}`);
     await context.close();
   }
 
