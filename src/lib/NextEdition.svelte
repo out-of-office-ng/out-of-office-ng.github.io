@@ -42,8 +42,11 @@
     formError = '';
     paying = true;
     const out = await startCheckout(API_BASE, { tierId, name: attendeeName, email: attendeeEmail, utm: savedUtm() });
-    paying = false;
     errors = out.errors ?? {};
+    // Leaving for Paystack: the button stays "Opening Paystack…" until the page goes, so a
+    // second click cannot start a second order. A return through the back button resets it (pageshow).
+    if (out.url) { window.location.assign(out.url); return; }
+    paying = false;
     if (out.errors) {
       await tick();
       const first = Object.keys(out.errors)[0];
@@ -52,7 +55,6 @@
       return;
     }
     if (out.error) formError = out.error;
-    else window.location.assign(out.url);
   }
   const clear = (key) => {
     if (errors[key]) errors = { ...errors, [key]: undefined };
@@ -101,6 +103,8 @@
     return () => { near.disconnect(); seen.disconnect(); unhold(); unpause(); };
   });
 </script>
+
+<svelte:window on:pageshow={(event) => { if (event.persisted) paying = false; }} />
 
 <section id="next-edition" class="chapter next-edition" aria-labelledby="next-edition-title">
   <div class="inner">
@@ -232,6 +236,8 @@
   /* Dark theme: --deep turns pale mint, so the button text goes dark (as .pass-button in app.css). */
   :global(html[data-theme="dark"]) .cta { color: #1c2921; }
   .ticket:has(input:focus-visible), .cta:focus-visible { outline: 2px solid var(--deep); outline-offset: 3px; }
+  /* Browsers without :has() (Firefox < 121, Safari < 15.4): ring the ticket whose radio has focus. */
+  @supports not selector(:has(*)) { .ticket:focus-within { outline: 2px solid var(--deep); outline-offset: 3px; } }
   .dot {
     flex: none;
     width: 18px;

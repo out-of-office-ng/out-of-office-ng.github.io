@@ -66,7 +66,7 @@ const CORS = { 'access-control-allow-origin': '*', 'access-control-allow-headers
 
 // One context per run, with every payment host mocked. `init` controls the /pay/init answers:
 // a list of 'fail' (network error) or 'ok' entries, used in order; the last one repeats.
-async function open(browser, viewport, init = ['ok'], delayMs = 0) {
+async function open(browser, viewport, init = ['ok'], delayMs = 0, payUrl = PAYSTACK_MOCK) {
   const context = await browser.newContext({ viewport, reducedMotion: 'reduce' });
   const calls = { init: [], live: [] };
   await context.route(/gc\.zgo\.at|goatcounter/, (route) => route.fulfill({ status: 200, contentType: 'text/javascript', body: '' }));
@@ -85,7 +85,7 @@ async function open(browser, viewport, init = ['ok'], delayMs = 0) {
     if (outcome === 'fail') return route.abort('failed');
     if (delayMs) await new Promise((resolve) => setTimeout(resolve, delayMs));
     return route.fulfill({ status: 200, headers: CORS, contentType: 'application/json',
-      body: JSON.stringify({ reference: 'OOO_test_1', authorization_url: PAYSTACK_MOCK, access_code: 'x' }) });
+      body: JSON.stringify({ reference: 'OOO_test_1', authorization_url: payUrl, access_code: 'x' }) });
   });
   await context.route(PAYSTACK_MOCK, (route) => route.fulfill({ status: 200, contentType: 'text/html', body: '<title>Paystack mock</title><p>mock</p>' }));
   const page = await context.newPage();
@@ -176,6 +176,65 @@ try {
       report(`${w} ${path}: nothing reached the live Worker or Paystack, no page errors`,
         calls.live.length === 0 && errors.length === 0, [...calls.live, ...errors].join('; '));
       await context.close();
+    }
+
+    // A link with an unknown ticket: Single is chosen, no sheet.
+    {
+      const { context, page } = await open(browser, viewport);
+      await landed(page, '/#pass?tier=vip');
+      const got = await checkedTier(page);
+      const dialogs = await page.getByRole('dialog').count();
+      report(`${w} /#pass?tier=vip: unknown ticket -> Single chosen, no sheet`, got === 'single' && dialogs === 0, `checked ${got}, ${dialogs} dialog(s)`);
+      await context.close();
+    }
+
+    // The charge follows the visible choice: a Double link, the buyer switches to Group of 3.
+    // A double click sends exactly one order; back from Paystack the form is usable again.
+    {
+      const { context, page, calls, errors } = await open(browser, viewport, ['ok'], 1200);
+      await landed(page, '/#pass?tier=double');
+      await strip(page).getByRole('radio', { name: /Group of 3/ }).check({ force: true });
+      await page.locator('#strip-name').fill('Ada Test');
+      await page.locator('#strip-email').fill('ada@example.com');
+      const pay = strip(page).getByRole('button', { name: /Pay with Paystack|Opening Paystack/ });
+      const navigated = page.waitForURL(PAYSTACK_MOCK, { timeout: 15000 }).then(() => true, () => false);
+      await pay.dblclick();
+      await page.keyboard.press('Enter').catch(() => {});
+      const went = await navigated;
+      const tiers = calls.init.map((c) => c.body?.tierId);
+      report(`${w} switch Double -> Group of 3, double click: exactly one order, for group3`,
+        went && calls.init.length === 1 && tiers[0] === 'group3', `requests ${calls.init.length} (${tiers.join(', ')}), navigated ${went}`);
+      report(`${w} switch/double-click run: nothing reached the live Worker or Paystack, no page errors`,
+        calls.live.length === 0 && errors.length === 0, [...calls.live, ...errors].join('; '));
+      await context.close();
+    }
+
+    // After the order is made the button stays busy until the page has gone (no second order),
+    // and a return through the back-forward cache (pageshow, persisted) makes it usable again.
+    // The mock Paystack URL answers 204, which cancels the navigation, so the strip stays on
+    // screen to be read; the cache return is simulated (headless Chromium reloads instead).
+    {
+      const stay = `${base}/paystack-204`;
+      const { context, page, calls } = await open(browser, viewport, ['ok'], 0, stay);
+      await context.route(stay, (route) => route.fulfill({ status: 204 }));
+      await landed(page, '/#pass?tier=single');
+      await page.locator('#strip-name').fill('Ada Test');
+      await page.locator('#strip-email').fill('ada@example.com');
+      const pay = strip(page).getByRole('button', { name: /Pay with Paystack|Opening Paystack/ });
+      await pay.click({ noWaitAfter: true, timeout: 5000 });
+      await page.waitForTimeout(1500);
+      const busyText = await pay.innerText({ timeout: 3000 }).catch(() => '');
+      const busy = await pay.isDisabled({ timeout: 3000 }).catch(() => false);
+      report(`${w} after the order: button stays busy until the page leaves (no second order)`,
+        busy && /Opening Paystack/.test(busyText) && calls.init.length === 1, `"${busyText}", disabled ${busy}, requests ${calls.init.length}`);
+      await page.evaluate(() => window.dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true })));
+      await page.waitForTimeout(200);
+      const backText = await pay.innerText({ timeout: 3000 }).catch(() => '');
+      const backDisabled = await pay.isDisabled({ timeout: 3000 }).catch(() => true);
+      const kept = await page.locator('#strip-email').inputValue({ timeout: 3000 }).catch(() => '');
+      report(`${w} back from Paystack (cache restore): Pay button usable, details kept`,
+        !backDisabled && /Pay with Paystack/.test(backText) && kept === 'ada@example.com', `"${backText}", disabled ${backDisabled}, email "${kept}"`);
+      await context.close().catch(() => {});
     }
 
     // Keyboard end to end: arrows move the choice, Tab reaches name, email, button; Enter submits.

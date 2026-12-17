@@ -7,6 +7,7 @@
   import { savedUtm } from './utm.js';
   import { fetchPass } from './rsvpApi.js';
   import { startCheckout as requestPass } from './checkout.js';
+  import { TIERS as SERVER_TIERS } from '../../api/paystack/tiers.js';
   import { SALES_MODE, NEXT_EVENT } from './sales.js';
   import { ticketFromRef, firstName, directionsUrl, icsText, shareText, SHARE_URL } from './youreIn.js';
 
@@ -43,13 +44,16 @@
   let emailError = '';
   let checkoutError = '';
 
-  // Names and prices as confirmed by J03. The server's tiers table
-  // (api/paystack/tiers.js) is what actually charges and must match these.
-  const TIERS = [
-    { id: 'single', name: 'Single', price: '₦10,000', desc: 'Gives you access to the event, with refreshments and art supplies.' },
-    { id: 'double', name: 'Double', price: '₦20,000', desc: 'Admits 2 people into the event, with refreshments and art supplies.' },
-    { id: 'group3', name: 'Group of 3', price: '₦30,000', desc: 'Admits 3 people into the event, with refreshments and art supplies.' }
-  ];
+  // Names and prices come from the server's tiers table (api/paystack/tiers.js), the one
+  // that charges, so what the sheet shows cannot drift from what is paid.
+  const TIER_DESC = {
+    single: 'Gives you access to the event, with refreshments and art supplies.',
+    double: 'Admits 2 people into the event, with refreshments and art supplies.',
+    group3: 'Admits 3 people into the event, with refreshments and art supplies.'
+  };
+  const TIERS = ['single', 'double', 'group3'].map((id) => ({
+    id, name: SERVER_TIERS[id].name, price: `₦${(SERVER_TIERS[id].amountKobo / 100).toLocaleString('en-US')}`, desc: TIER_DESC[id]
+  }));
 
   // Asks the server to start a payment; on success the visitor goes to Paystack.
   // Validation and the payload are shared with the film strip (checkout.js).
@@ -58,12 +62,14 @@
     const fields = { tierId: selectedTierId, name: attendeeName, email: attendeeEmail, utm: savedUtm() };
     paying = true;
     const out = await requestPass(API_BASE, fields);
+    // Leaving for Paystack: keep the button busy until the page goes, so a second click
+    // cannot start a second order. A return through the back button resets it (pageshow).
+    if (out.url) { window.location.assign(out.url); return; }
     paying = false;
     nameError = out.errors?.name ?? '';
     emailError = out.errors?.email ?? '';
     if (out.errors) return;
     if (out.error) checkoutError = out.error;
-    else window.location.assign(out.url);
   }
 
   // Paystack sends the visitor back with a reference. The pass appears only if
@@ -149,7 +155,7 @@
   }
 </script>
 
-<svelte:window on:keydown={(e) => isOpen && e.key === 'Escape' && resetAndClose()} />
+<svelte:window on:keydown={(e) => isOpen && e.key === 'Escape' && resetAndClose()} on:pageshow={(event) => { if (event.persisted) paying = false; }} />
 
 {#if isOpen || returnReference}
   <div
