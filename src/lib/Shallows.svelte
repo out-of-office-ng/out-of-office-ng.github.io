@@ -206,17 +206,62 @@
     background: linear-gradient(90deg, rgb(242 240 233 / .95) 0%, rgb(242 240 233 / .92) 38%, transparent 64%);
   }
   button { cursor: pointer; font: inherit; }
-  button:focus-visible, .explore-card:focus-visible { outline: 3px solid var(--hero-ink); outline-offset: 4px; }
+  button:focus-visible { outline: 3px solid var(--hero-ink); outline-offset: 4px; }
   .wander-button { position: absolute; z-index: 3; right: clamp(16px, 4.45vw, 64px); bottom: max(40px, env(safe-area-inset-bottom)); height: 46px; padding: 0 16px; border: 2px solid var(--hero-ink); border-radius: 99px; background: rgb(250 248 242 / .94); color: var(--hero-ink); font-size: 13px; font-weight: 500; white-space: nowrap; }
   .wander-button:hover { background: var(--hero-card); }
   .wander-button:disabled { opacity: .5; cursor: not-allowed; }
   .scroll-cue { position: absolute; z-index: 2; bottom: 30px; left: 50%; width: 44px; height: 44px; transform: translateX(-50%); border: 0; background: transparent; color: var(--hero-ink); font-size: 26px; }
-  .explore-card { position: absolute; z-index: 2; bottom: max(80px, env(safe-area-inset-bottom)); left: clamp(16px, 4.45vw, 64px); width: min(380px, calc(100% - 32px)); padding: 22px; border: 1px solid var(--hero-line); border-radius: 14px; background: rgb(250 248 242 / .94); box-shadow: 0 12px 32px var(--hero-card-shadow); }
-  .explore-hint { margin: 0 0 16px; font-size: 16px; line-height: 1.4; }
+  /* Frosted glass: the water shows through, blurred, under a paper tint (ink in
+     the dark theme). Tint strength, label colours and the soft text halo were set
+     by measuring text contrast over the live water (scripts/check-explore-glass.mjs:
+     at least 4.5:1 at 390 and 1440, light and dark, horizon and stones). */
+  .explore-card {
+    --glass-tint: rgb(242 240 233 / .6);
+    --glass-tint-solid: rgb(250 248 242 / .94);
+    --glass-edge: rgb(255 255 255 / .6);
+    --glass-text: var(--hero-ink);
+    --glass-halo: 0 0 6px rgb(242 240 233 / .7);
+    --glass-button: rgb(250 248 242 / .38);
+    --glass-button-edge: rgb(36 62 60 / .85);
+    --glass-primary: rgb(36 62 60 / .84);
+    --glass-primary-text: var(--hero-card);
+    --glass-hover: var(--hero-ink);
+    --glass-hover-text: var(--hero-card);
+    --glass-focus: var(--hero-ink);
+    position: absolute; z-index: 2; bottom: max(80px, env(safe-area-inset-bottom)); left: clamp(16px, 4.45vw, 64px); width: min(380px, calc(100% - 32px)); padding: 22px;
+    border: 1px solid var(--glass-edge); border-radius: 14px;
+    background: var(--glass-tint);
+    -webkit-backdrop-filter: blur(16px) saturate(1.3);
+    backdrop-filter: blur(16px) saturate(1.3);
+    box-shadow: 0 12px 32px rgb(36 62 60 / .16), inset 0 1px 0 rgb(255 255 255 / .35);
+    color: var(--glass-text);
+  }
+  :global(html[data-theme="dark"]) .explore-card {
+    --glass-tint: rgb(36 62 60 / .75); /* .75 keeps the hint above 4.5:1 even over white foam */
+    --glass-tint-solid: rgb(30 48 47 / .95);
+    --glass-edge: rgb(242 240 233 / .24);
+    --glass-text: var(--hero-paper);
+    --glass-halo: 0 0 8px rgb(20 36 35 / .8);
+    --glass-button: rgb(20 36 35 / .2);
+    --glass-button-edge: rgb(242 240 233 / .8);
+    --glass-primary: rgb(242 240 233 / .9);
+    --glass-primary-text: var(--hero-ink);
+    --glass-hover: var(--hero-paper);
+    --glass-hover-text: var(--hero-ink);
+    --glass-focus: var(--hero-paper);
+    box-shadow: 0 12px 32px rgb(0 0 0 / .3), inset 0 1px 0 rgb(242 240 233 / .12);
+  }
+  /* No backdrop blur (older browsers): a near-solid tint keeps the text readable. */
+  @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+    .explore-card { background: var(--glass-tint-solid); }
+  }
+  .explore-card:focus-visible, .explore-actions button:focus-visible { outline: 3px solid var(--glass-focus); outline-offset: 4px; }
+  .explore-hint { margin: 0 0 16px; font-size: 16px; line-height: 1.4; text-shadow: var(--glass-halo); }
   .explore-actions { display: flex; flex-wrap: wrap; gap: 10px; }
-  .explore-actions button { min-height: 46px; padding: 0 19px; border: 2px solid var(--hero-ink); border-radius: 99px; background: transparent; color: var(--hero-ink); font-size: 15px; font-weight: 500; white-space: nowrap; }
-  .explore-actions .back-button { background: var(--hero-deep); border-color: var(--hero-deep); color: var(--hero-card); }
-  .explore-actions button:hover { background: var(--hero-ink); color: var(--hero-card); }
+  .explore-actions button { min-height: 46px; padding: 0 19px; border: 2px solid var(--glass-button-edge); border-radius: 99px; background: var(--glass-button); color: var(--glass-text); font-size: 15px; font-weight: 500; white-space: nowrap; text-shadow: var(--glass-halo); }
+  .explore-actions .back-button { background: var(--glass-primary); border-color: transparent; color: var(--glass-primary-text); text-shadow: none; }
+  .explore-actions button:hover { background: var(--glass-hover); border-color: var(--glass-hover); color: var(--glass-hover-text); text-shadow: none; }
+  .explore-actions .back-button:hover { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 4px; }
   .scene-status { position: absolute; z-index: 4; top: 102px; right: 30px; max-width: 220px; margin: 0; padding: 7px 11px; border-radius: 5px; background: var(--hero-card); font-size: .75rem; }
   .loading-status { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
   @media (max-width: 700px) {
