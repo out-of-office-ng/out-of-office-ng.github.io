@@ -132,12 +132,14 @@
     padding: 14px 18px;
     border: 1px solid var(--border-soft-deep);
     border-radius: 10px;
-    background: var(--paper, #fbf8f2);
+    background: var(--card-surface);
     color: var(--ink);
     text-align: left;
     cursor: pointer;
   }
   .ticket:hover { border-color: var(--deep); }
+  /* Dark theme: --deep turns pale mint, so the button text goes dark (as .pass-button in app.css). */
+  :global(html[data-theme="dark"]) .cta { color: #1c2921; }
   .ticket:focus-visible, .cta:focus-visible { outline: 2px solid var(--deep); outline-offset: 3px; }
   .name { display: flex; flex-direction: column; font: 400 20px/1.2 var(--serif); }
   .admits { font: 400 13px/1.4 var(--sans); color: var(--muted); }
