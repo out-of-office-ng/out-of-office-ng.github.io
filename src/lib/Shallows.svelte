@@ -237,7 +237,7 @@
     color: var(--glass-text);
   }
   :global(html[data-theme="dark"]) .explore-card {
-    --glass-tint: rgb(36 62 60 / .7);
+    --glass-tint: rgb(36 62 60 / .75); /* .75 keeps the hint above 4.5:1 even over white foam */
     --glass-tint-solid: rgb(30 48 47 / .95);
     --glass-edge: rgb(242 240 233 / .24);
     --glass-text: var(--hero-paper);
