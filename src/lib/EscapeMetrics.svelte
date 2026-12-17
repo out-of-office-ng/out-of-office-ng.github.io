@@ -16,7 +16,7 @@
     <p class="eyebrow" class:visible><MorphText text="The auto reply" /></p>
     <h2 class="heading" class:visible>I am currently unavailable.</h2>
     <p class="body" class:visible>
-      I'm painting. Watching short films. Watching sunsets. Making memories.
+      I'm painting. Catching short films. Watching sunsets. Making memories.
       I will return when my soul battery is charged.
     </p>
   </div>

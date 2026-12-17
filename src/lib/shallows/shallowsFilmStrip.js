@@ -15,7 +15,9 @@ import { SETTINGS } from './shallowsConfig.js';
 import { mergeParts } from './shallowsMeshUtils.js';
 
 const INK = 0x243e3c;
-const INK_EDGE = 0x1a2e2c;
+// Light rim: seen edge-on from a low camera the strip shows mostly its edges,
+// and a dark rim read as a crack in the water.
+const EDGE = 0xd9d2c2;
 const PAPER = 0xf2f0e9;
 // Pale, warm frames: paper, popcorn yellow, a blush of boat pink.
 const FRAME_COLORS = [0xf6e7b8, 0xf2f0e9, 0xf4d3c4, 0xf6e7b8, 0xefdccb];
@@ -25,7 +27,7 @@ const FRAMES = FRAME_COLORS.length;
 const PITCH = .36;            // frame spacing along the strip (local x)
 const HALF_W = .21;           // half width across the strip (local z)
 const LENGTH = FRAMES * PITCH + .12;
-const THICK = .022;           // local y is a lift above the water surface
+const THICK = .045;           // local y is a lift above the water surface
 const SEGMENTS = 16;          // bends along the length
 
 function quad(parts, x0, x1, z0, z1, y, color) {
@@ -50,7 +52,7 @@ function stripGeometry() {
         a, 0, z, a, THICK, z, b, THICK, z,
         a, 0, z, b, THICK, z, b, 0, z,
       ], 3));
-      parts.push({ g, color: INK_EDGE });
+      parts.push({ g, color: EDGE });
     }
   }
   // End caps.
@@ -60,7 +62,7 @@ function stripGeometry() {
       x, 0, -HALF_W, x, THICK, -HALF_W, x, THICK, HALF_W,
       x, 0, -HALF_W, x, THICK, HALF_W, x, 0, HALF_W,
     ], 3));
-    parts.push({ g, color: INK_EDGE });
+    parts.push({ g, color: EDGE });
   }
   // Frames, a small painted mark in each, and paper sprocket holes.
   const top = THICK + .006;
