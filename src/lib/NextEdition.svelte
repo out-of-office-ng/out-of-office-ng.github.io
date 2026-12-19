@@ -148,7 +148,7 @@
     <div class="details">
       <p class="eyebrow">NEXT EDITION · {NEXT_EVENT.code.replace('OOO ', '')}</p>
       <h2 id="next-edition-title">Open Canvas<br />Movie Night.</h2>
-      <p class="when"><strong>Sunday 20 December · 4PM to 9PM</strong></p>
+      <p class="when"><strong>Sunday 20 December</strong></p>
       {#if phase === 'before'}
         <p class="countdown" role="timer" aria-label={countdownLabel}>
           <span class="unit"><span class="num">{cd.d}</span><span class="lbl">days</span></span>
