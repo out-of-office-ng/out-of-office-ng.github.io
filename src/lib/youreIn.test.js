@@ -24,19 +24,19 @@ test('directions go to the full venue address', () => {
   assert.match(decodeURIComponent(url), /3 Gray Close, off St\. Agnes Close, by Birrel Avenue, Herbert Macaulay Way, Sabo, Yaba, Lagos/);
 });
 
-test('the calendar file is Sun 20 Dec 2026, 5PM to 10PM Lagos time', () => {
+test('the calendar file is Sun 20 Dec 2026, 4PM to 9PM Lagos time', () => {
   const ics = icsText({ code: 'OOO-LOS-123456', now: new Date('2026-12-10T20:00:00Z') });
-  assert.match(ics, /DTSTART:20261220T160000Z\r\n/);
-  assert.match(ics, /DTEND:20261220T210000Z\r\n/);
+  assert.match(ics, /DTSTART:20261220T150000Z\r\n/);
+  assert.match(ics, /DTEND:20261220T200000Z\r\n/);
   assert.match(ics, /DTSTAMP:20261210T200000Z\r\n/);
   assert.match(ics, /UID:ooo-0x04-OOO-LOS-123456@/);
   assert.match(ics, /LOCATION:3 Gray Close\\, off St\. Agnes Close/);
-  assert.match(ics, /DESCRIPTION:Painting starts at 5:30PM\. The movie starts at 7:30PM\./);
+  assert.match(ics, /DESCRIPTION:Doors open at 3PM\. Painting starts at 4:30PM\. The movie starts at 6:30PM\./);
   assert.ok(ics.startsWith('BEGIN:VCALENDAR\r\n') && ics.endsWith('END:VCALENDAR\r\n'));
 });
 
 test('the share text and link point friends to the tickets', () => {
-  assert.match(shareText(), /Sun 20 Dec, 5PM, 3 Gray Close, Sabo, Yaba\. Get a ticket:$/);
+  assert.match(shareText(), /Sun 20 Dec, 4PM, 3 Gray Close, Sabo, Yaba\. Get a ticket:$/);
   assert.doesNotMatch(shareText(), /30 seats/);
   assert.equal(SHARE_URL, 'https://out-of-office-ng.github.io/#/pass');
 });

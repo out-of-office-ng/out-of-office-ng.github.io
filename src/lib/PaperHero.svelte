@@ -23,7 +23,7 @@
       {#if hasUpcomingDate}
         <CountdownTimer targetDateStr={eventDate} />
       {:else}
-        <p class="date">Sunday 20 December 2026, 5PM · 3 Gray Close, Sabo, Yaba</p>
+        <p class="date">Sunday 20 December 2026, 4PM · 3 Gray Close, Sabo, Yaba</p>
       {/if}
       <div class="postscript">
         <span aria-hidden="true">P.S.</span>

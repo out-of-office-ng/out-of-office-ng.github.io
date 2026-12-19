@@ -12,7 +12,7 @@ export const SALES_MODE = 'open';
 
 export const NEXT_EVENT = {
   code: 'OOO 0x04',
-  when: 'Sunday 20 December 2026, 5PM',
+  when: 'Sunday 20 December 2026, 4PM',
   venueShort: '3 Gray Close, Sabo, Yaba',
   venueFull: '3 Gray Close, off St. Agnes Close, by Birrel Avenue, Herbert Macaulay Way, Sabo, Yaba, Lagos',
   detail: '3 Gray Close, off St. Agnes Close, by Birrel Avenue, Herbert Macaulay Way, Sabo, Yaba, Lagos.',

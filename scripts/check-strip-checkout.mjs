@@ -247,10 +247,10 @@ try {
     // Countdown to the doors, in Lagos time whatever the visitor's timezone: before, during, after.
     if (viewport.width === 390) {
       for (const [when, tz, want] of [
-        ['2026-12-17T20:15:30+01:00', 'Africa/Lagos', 'Doors open in 2 days, 20 hours, 44 minutes'],
-        ['2026-12-20T16:59:00+01:00', 'America/New_York', 'Doors open in 0 minutes'],
+        ['2026-12-17T20:15:30+01:00', 'Africa/Lagos', 'Doors open in 2 days, 18 hours, 44 minutes'],
+        ['2026-12-20T14:59:00+01:00', 'America/New_York', 'Doors open in 0 minutes'],
         ['2026-12-20T18:00:00+01:00', 'Africa/Lagos', 'live'],
-        ['2026-12-20T22:30:00+01:00', 'Africa/Lagos', 'gone']]) {
+        ['2026-12-20T21:30:00+01:00', 'Africa/Lagos', 'gone']]) {
         const context = await browser.newContext({ viewport, reducedMotion: 'reduce', timezoneId: tz });
         await context.route(/gc\.zgo\.at|goatcounter|paystack\.(co|com)|workers\.dev/, (route) => route.abort());
         const page = await context.newPage();
@@ -259,7 +259,7 @@ try {
         await page.locator('#strip-email').waitFor({ state: 'visible', timeout: 30000 });
         await page.clock.runFor(1500);
         const got = await page.evaluate(() => { const e = document.querySelector('#next-edition .countdown'); return e ? (e.getAttribute('aria-label') || e.innerText.trim()) : 'gone'; });
-        const ok = want === 'live' ? /Happening now, until 10PM/.test(got) : got === want;
+        const ok = want === 'live' ? /Happening now, until 9PM/.test(got) : got === want;
         report(`countdown ${when} (${tz}): ${want}`, ok, got);
         await context.close();
       }

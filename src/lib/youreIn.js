@@ -31,13 +31,13 @@ export function directionsUrl(address = NEXT_EVENT.venueFull) {
 export const SHARE_URL = 'https://out-of-office-ng.github.io/#/pass';
 
 export function shareText() {
-  return `I'm going to Open Canvas Movie Night by Out of Office: Sun 20 Dec, 5PM, ${NEXT_EVENT.venueShort}. Get a ticket:`;
+  return `I'm going to Open Canvas Movie Night by Out of Office: Sun 20 Dec, 4PM, ${NEXT_EVENT.venueShort}. Get a ticket:`;
 }
 
 // Escapes text for an iCalendar property value (RFC 5545 3.3.11).
 const icsEscape = (s) => String(s).replace(/\\/g, '\\\\').replace(/;/g, '\;').replace(/,/g, '\\,').replace(/\r?\n/g, '\\n');
 
-// Sun 20 Dec 2026, 5PM to 10PM Lagos time (UTC+1) = 16:00 to 21:00 UTC.
+// Sun 20 Dec 2026, 4PM to 9PM Lagos time (UTC+1) = 15:00 to 20:00 UTC; doors open at 3PM.
 export function icsText({ code = '', now = new Date() } = {}) {
   const stamp = now.toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '');
   return [
@@ -48,11 +48,11 @@ export function icsText({ code = '', now = new Date() } = {}) {
     'BEGIN:VEVENT',
     `UID:ooo-0x04-${code || 'pass'}@out-of-office-ng.github.io`,
     `DTSTAMP:${stamp}`,
-    'DTSTART:20261220T160000Z',
-    'DTEND:20261220T210000Z',
+    'DTSTART:20261220T150000Z',
+    'DTEND:20261220T200000Z',
     `SUMMARY:${icsEscape('Open Canvas Movie Night · Out of Office')}`,
     `LOCATION:${icsEscape(NEXT_EVENT.venueFull)}`,
-    `DESCRIPTION:${icsEscape(`Painting starts at 5:30PM. The movie starts at 7:30PM. Show your ticket email at the door.${code ? ` Pass ${code}.` : ''}`)}`,
+    `DESCRIPTION:${icsEscape(`Doors open at 3PM. Painting starts at 4:30PM. The movie starts at 6:30PM. Show your ticket email at the door.${code ? ` Pass ${code}.` : ''}`)}`,
     'URL:https://out-of-office-ng.github.io/',
     'END:VEVENT',
     'END:VCALENDAR',
