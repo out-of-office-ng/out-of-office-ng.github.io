@@ -19,7 +19,7 @@
   <div class="next-inner">
     <div class="next-intro">
       <p class="eyebrow">WHAT WE KNOW ABOUT 0x04</p>
-      <h2 id="next-event-title">Sunday 20 December, 5PM.<br />{NEXT_EVENT.venueShort}.</h2>
+      <h2 id="next-event-title">Sunday 20 December, 4PM.<br />{NEXT_EVENT.venueShort}.</h2>
       <p class="event-date">{NEXT_EVENT.code} <span aria-hidden="true">·</span> {NEXT_EVENT.when}</p>
       <p class="intro">{NEXT_EVENT.venueFull}.</p>
     </div>

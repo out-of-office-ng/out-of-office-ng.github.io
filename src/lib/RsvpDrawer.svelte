@@ -204,7 +204,7 @@
               </div>
               <div class="stub-admit" class:long={(inTicket?.label.length ?? 0) > 8}>{inTicket ? `ADMIT ${inTicket.admits} · ${inTicket.label.toUpperCase()}` : confirmedPass.tier.toUpperCase()}</div>
               <div class="stub-line">OPEN CANVAS MOVIE NIGHT</div>
-              <div class="stub-line">SUN 20 DEC · 5PM · MOVIE 7:30PM</div>
+              <div class="stub-line">SUN 20 DEC · 4PM · MOVIE 6:30PM</div>
               <div class="stub-foot">
                 <span>{NEXT_EVENT.venueShort.toUpperCase()}</span>
                 <span class="stub-name">{firstName(confirmedPass.name).toUpperCase()}</span>

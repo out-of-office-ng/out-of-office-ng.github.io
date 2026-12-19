@@ -29,10 +29,10 @@
   const naira = (kobo) => `₦${(kobo / 100).toLocaleString('en-US')}`;
   const tickets = ['single', 'double', 'group3'].map((id) => TIERS[id]);
 
-  // Countdown to the doors (Sunday 20 December, 5PM Lagos time, WAT = UTC+1), whatever the
+  // Countdown to the doors (Sunday 20 December, 3PM Lagos time; the event starts at 4PM, WAT = UTC+1), whatever the
   // visitor's own timezone. During the event it says so; afterwards it is gone.
-  const DOORS = Date.parse('2026-12-20T17:00:00+01:00');
-  const CLOSE = Date.parse('2026-12-20T22:00:00+01:00');
+  const DOORS = Date.parse('2026-12-20T15:00:00+01:00');
+  const CLOSE = Date.parse('2026-12-20T21:00:00+01:00');
   let now = Date.now();
   onMount(() => {
     const clock = setInterval(() => (now = Date.now()), 1000);
@@ -148,7 +148,7 @@
     <div class="details">
       <p class="eyebrow">NEXT EDITION · {NEXT_EVENT.code.replace('OOO ', '')}</p>
       <h2 id="next-edition-title">Open Canvas<br />Movie Night.</h2>
-      <p class="when"><strong>Sunday 20 December · 5PM to 10PM</strong></p>
+      <p class="when"><strong>Sunday 20 December · 4PM to 9PM</strong></p>
       {#if phase === 'before'}
         <p class="countdown" role="timer" aria-label={countdownLabel}>
           <span class="unit"><span class="num">{cd.d}</span><span class="lbl">days</span></span>
@@ -157,9 +157,9 @@
           <span class="unit"><span class="num">{two(cd.s)}</span><span class="lbl">sec</span></span>
         </p>
       {:else if phase === 'live'}
-        <p class="countdown live"><span class="dot" aria-hidden="true"></span>Happening now, until 10PM</p>
+        <p class="countdown live"><span class="dot" aria-hidden="true"></span>Happening now, until 9PM</p>
       {/if}
-      <p class="times">Painting starts at 5:30PM <span aria-hidden="true">·</span> The movie starts at 7:30PM</p>
+      <p class="times">Doors open at 3PM <span aria-hidden="true">·</span> Painting starts at 4:30PM <span aria-hidden="true">·</span> The movie starts at 6:30PM</p>
       <p class="where">{NEXT_EVENT.venueShort} <span aria-hidden="true">·</span> An indie movie night and painting experience</p>
 
       {#if salesOpen}

@@ -95,7 +95,7 @@
           </div>
           <div class="detail-block">
             <span class="detail-label">DATE</span>
-            <div>SUN 20 DECEMBER &middot; 5PM</div>
+            <div>SUN 20 DECEMBER &middot; 4PM</div>
             <div>3 GRAY CLOSE, SABO, YABA</div>
           </div>
           <div class="detail-block">
