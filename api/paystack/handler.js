@@ -1,13 +1,13 @@
 // Host-agnostic entry: handle(request, env, deps) -> Response.
 // Routes: POST /pay/init, GET /pay/verify?reference=, POST /pay/webhook,
-// POST /admin/resend?reference= (Authorization: Bearer ADMIN_TOKEN),
+// POST /admin/resend?reference= and GET /admin/order?reference= (Authorization: Bearer ADMIN_TOKEN),
 // GET /door, POST /door/lookup, POST /door/checkin (door.js).
 // deps lets tests inject fetch, a store, a tiers table or waitUntil; production reads env.
 import { TIERS } from './tiers.js';
 import { createPaystackApi } from './paystack-api.js';
 import { isValidSignature, constantTimeEqual } from './signature.js';
 import { mailTicket } from './mailer.js';
-import { initPayment, verifyAndIssue, json } from './orders.js';
+import { initPayment, verifyAndIssue, json, orderKey } from './orders.js';
 import { isDoorPath, handleDoor } from './door.js';
 
 function corsHeaders(env) {
@@ -71,6 +71,8 @@ export async function handle(request, env = {}, deps = {}) {
     response = await handleWebhook({ request, secretKey, paystack, store, tiers, meta, mailer, waitUntil });
   } else if (url.pathname === '/admin/resend' && request.method === 'POST') {
     response = await handleResend({ request, url, env, store, mailer });
+  } else if (url.pathname === '/admin/order' && request.method === 'GET') {
+    response = await handleOrderStatus({ request, url, env, store });
   } else {
     response = json({ error: 'not_found' }, 404);
   }
@@ -112,11 +114,35 @@ async function handleWebhook({ request, secretKey, paystack, store, tiers, meta,
 // Admin only: send the ticket email again for one issued order. The mailer itself
 // sends at most one email per reference and answers already_sent on a repeat.
 // Locked unless ADMIN_TOKEN is set on the Worker; a wrong or missing token gets 401.
-async function handleResend({ request, url, env, store, mailer }) {
+function isAdmin(request, env) {
   const adminToken = env.ADMIN_TOKEN;
   const auth = request.headers.get('authorization') || '';
   const given = auth.startsWith('Bearer ') ? auth.slice(7) : '';
-  if (!adminToken || !given || !constantTimeEqual(given, adminToken)) return json({ error: 'unauthorised' }, 401);
+  return Boolean(adminToken && given && constantTimeEqual(given, adminToken));
+}
+
+// Admin only, read only: why an order has no ticket email. Sends nothing and calls
+// neither Paystack nor the mailer. Returns no name, email or pass code.
+async function handleOrderStatus({ request, url, env, store }) {
+  if (!isAdmin(request, env)) return json({ error: 'unauthorised' }, 401);
+  const reference = url.searchParams.get('reference');
+  if (!reference) return json({ error: 'reference_required' }, 400);
+  const order = await store.get(orderKey(reference));
+  if (!order) return json({ error: 'unknown_reference' }, 404);
+  return json({
+    reference,
+    status: order.status,
+    tier: order.tierId,
+    price_kobo: order.amountKobo,
+    paid_kobo: order.paidKobo ?? null,
+    emailed: order.emailed === true,
+    email_error: order.email_error ?? null,
+    ticket_no: order.ticket_no ?? null
+  });
+}
+
+async function handleResend({ request, url, env, store, mailer }) {
+  if (!isAdmin(request, env)) return json({ error: 'unauthorised' }, 401);
 
   const reference = url.searchParams.get('reference');
   if (!reference) return json({ error: 'reference_required' }, 400);

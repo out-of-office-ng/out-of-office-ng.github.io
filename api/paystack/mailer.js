@@ -55,5 +55,8 @@ export async function mailTicket({ store, reference, amountKobo, mailerUrl, mail
     ? { emailed: true, ticket_no: out.ticket_no, email_error: null, paidKobo: amount }
     : { emailed: false, email_error: out.error, paidKobo: amount };
   await store.put(orderKey(reference), { ...latest, ...update });
+  // A paid order with no ticket email must be loud in the Worker's logs. The reference and
+  // the mailer's error word only: no name, email or token.
+  if (!out.ok) console.error(`ticket_email_failed reference=${reference} error=${out.error}`);
   return out;
 }

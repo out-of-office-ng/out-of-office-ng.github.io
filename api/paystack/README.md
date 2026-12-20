@@ -43,6 +43,16 @@ Resend one email (admin only): `curl -X POST -H "Authorization: Bearer $ADMIN_TO
 
 ## Door check (`/door*`)
 
+### Paid, but no ticket email
+
+The pass is issued by the payment check; the email is a separate step, and it can fail on its own. A failure is saved on the order (`email_error`) and logged as `ticket_email_failed reference=… error=…`.
+
+1. Read the order (read only, sends nothing): `curl -H "Authorization: Bearer $ADMIN_TOKEN" "https://<worker>/admin/order?reference=<ref>"`. It answers `status`, `emailed`, `email_error`, `ticket_no`, the price and the paid amount; no buyer details.
+2. Fix the cause. `amount_too_low`: the `TICKETS` prices in the Apps Script are above the price in `tiers.js` (a price cut here that was not made there). Set them to the same prices and deploy a new version of the same web app. `unauthorised`: `MAILER_TOKEN` differs from the script property. `mail_quota_reached`: wait for the Gmail daily quota.
+3. Send: `curl -X POST -H "Authorization: Bearer $ADMIN_TOKEN" "https://<worker>/admin/resend?reference=<ref>"`. The mailer takes the next ticket number from its own counter and makes the QR; it sends at most one email per reference, so a repeat answers `already_sent`.
+
+When a price changes in `tiers.js`, change `TICKETS` in the script in the same sitting.
+
 The QR on a ticket opens `GET /door?t=<ticket>&s=<sig>` on this Worker, so the phone at the door never opens a Google URL. The page calls the two routes below, and the Worker asks the ticket mailer server-to-server with the same `MAILER_URL` and `MAILER_TOKEN` as the ticket email. The mailer's QR points here once its Script property `DOOR_URL` is set to `https://<worker>/door`.
 
 | Route | What it does |
