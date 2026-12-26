@@ -4,24 +4,36 @@
   import { slide } from 'svelte/transition';
   import { cubicOut } from 'svelte/easing';
   import { dialogDuration } from './motion.js';
-  import { NEXT_EVENT } from './sales.js';
+  import { NEXT_EVENT, SALES_ENDED, NEXT_DATE } from './sales.js';
   let open = null;
   const questions = [
     { question: 'What is Out of Office?', answer: 'Out of Office is for anyone who wants to step outside their usual routine, discover new interests, build genuine connections, express themselves freely, or enjoy life beyond the everyday.' },
-    { question: 'When and where is the next one?', answer: `${NEXT_EVENT.when}, at ${NEXT_EVENT.venueFull}.` },
-    { question: 'Can I buy a pass yet?', answer: `Yes. Passes for 0x04 are on sale: Single ${naira(TIERS.single.amountKobo)} (1 person), Double ${naira(TIERS.double.amountKobo)} (2 people), Group of 3 ${naira(TIERS.group3.amountKobo)} (3 people). The Paystack fee is added at checkout.` },
-    { question: 'What should I bring, and how do I get there?', answer: `The venue is ${NEXT_EVENT.venueFull}. The programme and what to bring will be shared before the day. Previous editions do not confirm the plans for 0x04.` },
-    { question: 'Refunds and transfers', answer: 'Passes are not refundable. You can pass yours on to a friend: tell us their name before the event, on Instagram at @outofoffice_ng.' },
+    ...(SALES_ENDED ? [
+      { question: 'When and where is the next one?', answer: `${NEXT_DATE} The last one, ${NEXT_EVENT.code}, was on ${NEXT_EVENT.day}.` },
+      { question: 'Can I still buy a pass?', answer: `No. ${NEXT_EVENT.code} is over and ticket sales are closed.` },
+      { question: 'I bought a ticket and need help.', answer: 'Message us on Instagram at @outofoffice_ng.' },
+    ] : [
+      { question: 'When and where is the next one?', answer: `${NEXT_EVENT.when}, at ${NEXT_EVENT.venueFull}.` },
+      { question: 'Can I buy a pass yet?', answer: `Yes. Passes for 0x04 are on sale: Single ${naira(TIERS.single.amountKobo)} (1 person), Double ${naira(TIERS.double.amountKobo)} (2 people), Group of 3 ${naira(TIERS.group3.amountKobo)} (3 people). The Paystack fee is added at checkout.` },
+      { question: 'What should I bring, and how do I get there?', answer: `The venue is ${NEXT_EVENT.venueFull}. The programme and what to bring will be shared before the day. Previous editions do not confirm the plans for 0x04.` },
+      { question: 'Refunds and transfers', answer: 'Passes are not refundable. You can pass yours on to a friend: tell us their name before the event, on Instagram at @outofoffice_ng.' },
+    ]),
   ];
 </script>
 
 <section id="next-event" class="chapter next-event" aria-labelledby="next-event-title">
   <div class="next-inner">
     <div class="next-intro">
-      <p class="eyebrow">WHAT WE KNOW ABOUT 0x04</p>
-      <h2 id="next-event-title">Sunday 20 December, 4PM.<br />{NEXT_EVENT.venueShort}.</h2>
-      <p class="event-date">{NEXT_EVENT.code} <span aria-hidden="true">·</span> {NEXT_EVENT.when}</p>
-      <p class="intro">{NEXT_EVENT.venueFull}.</p>
+      {#if SALES_ENDED}
+        <p class="eyebrow">WHAT'S NEXT</p>
+        <h2 id="next-event-title">{NEXT_DATE}</h2>
+        <p class="event-date">{NEXT_EVENT.code} was on {NEXT_EVENT.day}</p>
+      {:else}
+        <p class="eyebrow">WHAT WE KNOW ABOUT 0x04</p>
+        <h2 id="next-event-title">Sunday 20 December, 4PM.<br />{NEXT_EVENT.venueShort}.</h2>
+        <p class="event-date">{NEXT_EVENT.code} <span aria-hidden="true">·</span> {NEXT_EVENT.when}</p>
+        <p class="intro">{NEXT_EVENT.venueFull}.</p>
+      {/if}
     </div>
     <div class="faq">
       <h3>Before you switch off.</h3>

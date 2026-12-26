@@ -72,7 +72,7 @@ test('an HTTP 500 is not retried either', async () => {
 test('409 keeps its own message and reports checkout-error-409', async () => {
   const h = harness([json(409, { error: 'not_on_sale' })]);
   const out = await requestCheckout(API, payload, h.deps);
-  assert.deepEqual(out, { error: 'Tickets are not on sale yet.' });
+  assert.deepEqual(out, { error: 'Tickets are not on sale.' });
   assert.deepEqual(h.events, ['checkout-error-409']);
 });
 

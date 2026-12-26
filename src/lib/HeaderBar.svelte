@@ -1,5 +1,5 @@
 <script>
-  import { SALES_MODE } from './sales.js';
+  import { SALES_MODE, SALES_ENDED } from './sales.js';
   import ThemeControl from './ThemeControl.svelte';
   import { muted, toggleMute } from './ambientSound.js';
   import { motionPaused, motionReduced, toggleMotion } from './motionPause.js';
@@ -21,7 +21,7 @@
     <button class="sound-button" type="button" on:click={toggleMute} aria-label={$muted ? 'Sound is off. Turn on' : 'Sound is on. Turn off'} aria-pressed={!$muted}>
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10v4h4l5 4V6l-5 4H4Z" /><path class="sound-wave" d="M16 9.2a4 4 0 0 1 0 5.6M18.5 6.8a7.5 7.5 0 0 1 0 10.4" /></svg>
     </button>
-    <button class="pass-button ui-action" type="button" on:click={onOpenDrawer}>{SALES_MODE === 'open' ? 'OOO pass' : '0x04 status'} <span aria-hidden="true">→</span></button>
+    <button class="pass-button ui-action" type="button" on:click={onOpenDrawer}>{SALES_MODE === 'open' ? 'OOO pass' : SALES_ENDED ? "What's next" : '0x04 status'} <span aria-hidden="true">→</span></button>
   </div>
 </header>
 

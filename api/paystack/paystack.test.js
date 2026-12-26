@@ -6,7 +6,7 @@ import { createHmac } from 'node:crypto';
 import { handle } from './handler.js';
 import { createMemoryStore } from './store.js';
 import { orderKey } from './orders.js';
-import { TIERS } from './tiers.js';
+import { TIERS, SALES_END } from './tiers.js';
 
 const SECRET = 'sk_test_mock_not_a_real_key';
 const ENV = { PAYSTACK_SECRET_KEY: SECRET };
@@ -39,7 +39,7 @@ function fakePaystack({ verifyData = (ref) => ({ status: 'success', reference: r
 function setup(opts = {}) {
   const paystack = fakePaystack(opts.paystack);
   const store = createMemoryStore();
-  const deps = { paystack, store, tiers: opts.tiers ?? TEST_TIERS };
+  const deps = { paystack, store, tiers: opts.tiers ?? TEST_TIERS, salesEnd: opts.salesEnd ?? Infinity };
   const call = (request) => handle(request, ENV, deps);
   return { paystack, store, call };
 }
@@ -353,4 +353,16 @@ test('verify returns the email ticket number once the mailer has saved it', asyn
   assert.equal(again.pass.code, first.pass.code);
   await store.put(orderKey(ref), { ...(await store.get(orderKey(ref))), ticket_no: '<b>x</b>' });
   assert.equal('ticket_no' in (await (await verify(call, ref)).json()), false, 'a malformed number is not returned');
+});
+
+test('after the event no new order starts, but one already paid still verifies', async () => {
+  assert.equal(new Date(SALES_END).toISOString(), '2026-12-20T20:00:00.000Z');
+  const before = setup();
+  const { reference } = await (await init(before.call)).json();
+  const after = (request) => handle(request, ENV, { paystack: before.paystack, store: before.store, tiers: TEST_TIERS, salesEnd: Date.now() - 1 });
+  const res = await init(after);
+  assert.equal(res.status, 409);
+  assert.equal((await res.json()).error, 'sales_closed');
+  assert.equal(before.paystack.calls.initialize.length, 1);
+  assert.equal((await verify(after, reference)).status, 200);
 });

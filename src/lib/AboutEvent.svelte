@@ -1,6 +1,6 @@
 <script>
   import AsciiFire from './AsciiFire.svelte';
-  import { NEXT_EVENT } from './sales.js';
+  import { NEXT_EVENT, SALES_ENDED, NEXT_DATE } from './sales.js';
   const COMMUNITY_URL = 'https://chat.whatsapp.com/IGeVwvbkusyFPIPA2saXKs';
   const v1ArchiveUrl = `${import.meta.env.BASE_URL}v1/`;
 </script>
@@ -20,8 +20,9 @@
         films and good company, away from the traffic, the deadlines and the pressure to grind.
       </p>
       <p class="manifesto">
-        So far there have been three editions: The First Hangout, Open Canvas, and Release
-        and Unwind. The next one is planned for {NEXT_EVENT.when}. It's for anyone who wants
+        {#if SALES_ENDED}So far there have been four editions: The First Hangout, Open Canvas, Release
+        and Unwind, and Open Canvas Movie Night. {NEXT_DATE}{:else}So far there have been three editions: The First Hangout, Open Canvas, and Release
+        and Unwind. The next one is planned for {NEXT_EVENT.when}.{/if} It's for anyone who wants
         a little more room to create, connect and just be.
       </p>
       <p class="manifesto">For a few hours, the emails can wait.</p>

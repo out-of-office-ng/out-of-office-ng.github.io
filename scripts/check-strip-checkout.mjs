@@ -9,6 +9,8 @@
 //   the strip's form is visible, the link's ticket is chosen, no sheet opens;
 //   a bad email shows its message on the email field, focus moves there, no request is made;
 //   a valid form sends the sheet's payload to /pay/init and the page goes to the returned URL.
+// When SALES_MODE is not 'open' it checks the opposite instead: no form, no price, no sheet with
+// a checkout, and no request to a payment service from any way in.
 // Prints PASS/FAIL per check and exits 1 if any check fails.
 import { chromium } from 'playwright';
 import { spawn, spawnSync } from 'node:child_process';
@@ -17,6 +19,7 @@ import { existsSync, mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { SALES_MODE } from '../src/lib/sales.js';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
 const viteBin = fileURLToPath(new URL('../node_modules/vite/bin/vite.js', import.meta.url));
@@ -116,7 +119,32 @@ try {
     || (!existsSync(chromium.executablePath()) && existsSync(fallback) ? fallback : undefined);
   browser = await chromium.launch({ executablePath, args: ['--disable-gpu'] });
 
-  for (const viewport of [{ width: 390, height: 844 }, { width: 1440, height: 900 }]) {
+  if (SALES_MODE !== 'open') {
+    for (const viewport of [{ width: 390, height: 844 }, { width: 1440, height: 900 }]) {
+      for (const path of ['/', '/#pass?tier=double']) {
+        const { context, page, calls, errors } = await open(browser, viewport);
+        await page.goto(`${base}${path}`);
+        await page.locator('.site-header .pass-button').click();
+        const sheet = page.getByRole('dialog');
+        await sheet.waitFor();
+        const text = await sheet.innerText();
+        const inSheet = await sheet.locator('input, form').count();
+        await page.getByRole('button', { name: 'Got it' }).click();
+        await sheet.waitFor({ state: 'detached' });
+        // Scroll through the page so every lazy section loads.
+        for (let y = 0; y < 14; y++) { await page.mouse.wheel(0, 900); await page.waitForTimeout(120); }
+        await strip(page).scrollIntoViewIfNeeded();
+        const body = await page.locator('body').innerText();
+        const inputs = await strip(page).locator('input, form').count();
+        report(`${viewport.width}px ${path}: nothing to buy anywhere`,
+          inSheet === 0 && inputs === 0 && /closed/i.test(text) && !/₦|on sale|Pay with Paystack|Claim /i.test(body),
+          (body.match(/.*(?:₦|on sale|Pay with Paystack|Claim ).*/i) ?? [''])[0]);
+        report(`${viewport.width}px ${path}: no payment request, no page error`, calls.init.length === 0 && calls.live.length === 0 && errors.length === 0, errors[0] ?? '');
+        await context.close();
+      }
+    }
+  }
+  for (const viewport of SALES_MODE === 'open' ? [{ width: 390, height: 844 }, { width: 1440, height: 900 }] : []) {
     const w = `${viewport.width}px`;
     for (const { path, tier } of [{ path: '/#pass?tier=double', tier: 'double' }, { path: '/#/pass', tier: 'single' }]) {
       const { context, page, calls, errors } = await open(browser, viewport, ['ok'], 400);
@@ -337,7 +365,7 @@ try {
   }
 
   // The sheet (header "OOO pass") uses the same checkout code: same messages, same payload.
-  {
+  if (SALES_MODE === 'open') {
     const { context, page, calls, errors } = await open(browser, { width: 390, height: 844 });
     await landed(page, '/#pass?tier=group3');
     await page.getByRole('button', { name: /OOO pass/ }).first().click();

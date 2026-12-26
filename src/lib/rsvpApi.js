@@ -43,7 +43,7 @@ export async function requestCheckout(apiBase, payload, deps = {}) {
   const data = await res.json().catch(() => ({}));
   if (!res.ok || !data.authorization_url) {
     report(`checkout-error-${res.status}`);
-    return { error: res.status === 409 ? 'Tickets are not on sale yet.' : CHECKOUT_DOWN };
+    return { error: res.status === 409 ? 'Tickets are not on sale.' : CHECKOUT_DOWN };
   }
   return { url: data.authorization_url };
 }

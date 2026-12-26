@@ -11,6 +11,7 @@ import { createRequire } from 'node:module';
 import { createServer } from 'node:net';
 import { existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
+import { SALES_MODE } from '../src/lib/sales.js';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
 const require = createRequire(import.meta.url);
@@ -189,7 +190,8 @@ try {
     // The film strip's tickets are radio buttons in its checkout form (NextEdition), with a Pay button.
     const tickets = await page.locator('#next-edition input[type="radio"][name="strip-tier"]').count();
     const pay = await page.locator('#next-edition button[type="submit"]').count();
-    report('d) 3D files blocked: no page error, h1 and ticket choices present', errors.length === 0 && h1 > 0 && tickets > 0 && pay > 0,
+    const selling = SALES_MODE === 'open'; // with sales closed, the ticket form must be absent
+    report(`d) 3D files blocked: no page error, h1 present, ticket choices ${selling ? 'present' : 'absent'}`, errors.length === 0 && h1 > 0 && (tickets > 0) === selling && (pay > 0) === selling,
       `${errors.length} page errors${errors.length ? ` (${errors[0]})` : ''}, h1: ${h1}, ticket choices: ${tickets}, pay buttons: ${pay}`);
     await context.close();
   }

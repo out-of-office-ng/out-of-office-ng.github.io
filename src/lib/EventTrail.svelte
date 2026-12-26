@@ -1,7 +1,7 @@
 <script>
   import { onMount } from 'svelte';
   import { editions } from './editions.js';
-  import { NEXT_EVENT, SALES_MODE } from './sales.js';
+  import { NEXT_EVENT, SALES_MODE, SALES_ENDED, NEXT_DATE } from './sales.js';
   import EditionArtwork from './EditionArtwork.svelte';
   import TrailCollage from './TrailCollage.svelte';
   import PaintedSignoff from './PaintedSignoff.svelte';
@@ -92,12 +92,12 @@
             <article class="next-card" id="edition-0x04" tabindex="-1" aria-labelledby="title-0x04">
               <div class="next-stamp" aria-hidden="true"><span>OUT OF OFFICE</span><strong>0x04</strong><span>ROOM FOR WHAT'S NEXT</span></div>
               <div class="next-copy">
-                <p class="eyebrow">THE NEXT CHAPTER</p>
+                <p class="eyebrow">{SALES_ENDED ? 'THE LAST CHAPTER SO FAR' : 'THE NEXT CHAPTER'}</p>
                 <h2 id="title-0x04">More time<br />for real life.</h2>
                 <p class="next-date">{NEXT_EVENT.code} <span aria-hidden="true">·</span> {NEXT_EVENT.when}</p>
                 <p class="next-detail">{NEXT_EVENT.detail}</p>
-                <p class="sales-note">{SALES_MODE === 'open' ? 'Pass details are available below.' : 'Passes are not on sale yet.'}</p>
-                <button class="pass-button ui-action" type="button" on:click={onOpenDrawer}>{SALES_MODE === 'open' ? 'See pass details' : '0x04 status'} <span aria-hidden="true">↗</span></button>
+                <p class="sales-note">{SALES_MODE === 'open' ? 'Pass details are available below.' : SALES_ENDED ? `This one is over. ${NEXT_DATE}` : 'Passes are not on sale yet.'}</p>
+                <button class="pass-button ui-action" type="button" on:click={onOpenDrawer}>{SALES_MODE === 'open' ? 'See pass details' : SALES_ENDED ? "What's next" : '0x04 status'} <span aria-hidden="true">↗</span></button>
               </div>
             </article>
           </ScrollReveal>

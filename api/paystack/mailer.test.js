@@ -41,7 +41,7 @@ function fakeMailer(reply = { ok: true, ticket_no: 'OC-001', already_sent: false
 function setup({ mailer = fakeMailer(), env = ENV } = {}) {
   const store = createMemoryStore();
   const pending = [];
-  const deps = { paystack, store, tiers: TIERS, mailerFetch: mailer.fetchImpl, waitUntil: (p) => pending.push(p) };
+  const deps = { paystack, store, tiers: TIERS, salesEnd: Infinity, mailerFetch: mailer.fetchImpl, waitUntil: (p) => pending.push(p) };
   const call = (request) => handle(request, env, deps);
   const settle = () => Promise.all(pending.splice(0));
   return { store, call, mailer, settle };
@@ -182,7 +182,7 @@ test('an amount mismatch issues no pass and never calls the mailer', async () =>
   const store = createMemoryStore();
   const pending = [];
   const bad = { ...paystack, async verify(reference) { return { ok: true, status: 200, json: { status: true, data: { status: 'success', reference, amount: 100, currency: 'NGN' } } }; } };
-  const call = (r) => handle(r, ENV, { paystack: bad, store, tiers: TIERS, mailerFetch: mailer.fetchImpl, waitUntil: (p) => pending.push(p) });
+  const call = (r) => handle(r, ENV, { paystack: bad, store, tiers: TIERS, salesEnd: Infinity, mailerFetch: mailer.fetchImpl, waitUntil: (p) => pending.push(p) });
   const ref = await startOrder(call);
   await webhook(call, ref, { amount: 100 });
   await Promise.all(pending);

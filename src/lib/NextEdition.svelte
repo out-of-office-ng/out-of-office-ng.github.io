@@ -11,7 +11,7 @@
   // the same validation, payload, messages, retry and analytics events.
   import { onMount, tick } from 'svelte';
   import { TIERS } from '../../api/paystack/tiers.js';
-  import { SALES_MODE, NEXT_EVENT } from './sales.js';
+  import { SALES_MODE, SALES_ENDED, NEXT_DATE, NEXT_EVENT } from './sales.js';
   import { holdLazy } from './lazyStore.js';
   import { motionPaused } from './motionPause.js';
   import { savedUtm } from './utm.js';
@@ -146,7 +146,7 @@
     </figure>
 
     <div class="details">
-      <p class="eyebrow">NEXT EDITION · {NEXT_EVENT.code.replace('OOO ', '')}</p>
+      <p class="eyebrow">{SALES_ENDED ? 'LAST EDITION' : 'NEXT EDITION'} · {NEXT_EVENT.code.replace('OOO ', '')}</p>
       <h2 id="next-edition-title">Open Canvas<br />Movie Night.</h2>
       <p class="when"><strong>Sunday 20 December</strong></p>
       {#if phase === 'before'}
@@ -159,7 +159,7 @@
       {:else if phase === 'live'}
         <p class="countdown live"><span class="dot" aria-hidden="true"></span>Happening now, until 9PM</p>
       {/if}
-      <p class="times">Doors open at 3PM <span aria-hidden="true">·</span> Painting starts at 4:30PM <span aria-hidden="true">·</span> The movie starts at 6:30PM</p>
+      {#if !SALES_ENDED}<p class="times">Doors open at 3PM <span aria-hidden="true">·</span> Painting starts at 4:30PM <span aria-hidden="true">·</span> The movie starts at 6:30PM</p>{/if}
       <p class="where">{NEXT_EVENT.venueShort} <span aria-hidden="true">·</span> An indie movie night and painting experience</p>
 
       {#if salesOpen}
@@ -225,7 +225,7 @@
           <p class="sr-only" aria-live="polite">{paying ? 'Opening Paystack…' : ''}</p>
         </form>
       {:else}
-        <p class="closed">Passes are not on sale yet.</p>
+        <p class="closed">{SALES_ENDED ? `This one is over and ticket sales are closed. ${NEXT_DATE}` : 'Passes are not on sale yet.'}</p>
       {/if}
     </div>
   </div>
