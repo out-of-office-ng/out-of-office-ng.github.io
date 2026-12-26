@@ -248,3 +248,44 @@ test('resend for an old Couple order sends ticket_type double', async () => {
   assert.equal(mailer.calls[0].body.ticket_type, 'double');
   assert.equal(mailer.calls[0].body.amount_kobo, 3000000);
 });
+
+const orderStatus = (call, reference, token) => call(new Request(`${BASE}/admin/order?reference=${encodeURIComponent(reference)}`, {
+  headers: token === undefined ? {} : { authorization: `Bearer ${token}` }
+}));
+
+test('admin order status: shows why a paid order has no email, with no buyer details, and sends nothing', async () => {
+  const mailer = fakeMailer({ ok: false, error: 'amount_too_low' });
+  const { call, settle } = setup({ mailer });
+  const ref = await startOrder(call);
+  await webhook(call, ref);
+  await settle();
+  const res = await orderStatus(call, ref, 'admin-test-token');
+  assert.equal(res.status, 200);
+  const body = await res.json();
+  assert.deepEqual(body, { reference: ref, status: 'issued', tier: 'single', price_kobo: 150000, paid_kobo: PAID, emailed: false, email_error: 'amount_too_low', ticket_no: null });
+  assert.doesNotMatch(JSON.stringify(body), /Ada|example\.com|OOO-LOS/);
+  assert.equal(mailer.calls.length, 1, 'the status read calls no mailer');
+});
+
+test('admin order status: 401 without the admin token, 404 for an unknown reference', async () => {
+  const { call } = setup();
+  const ref = await startOrder(call);
+  assert.equal((await orderStatus(call, ref)).status, 401);
+  assert.equal((await orderStatus(call, ref, 'wrong')).status, 401);
+  assert.equal((await orderStatus(call, 'OOO_single_nope', 'admin-test-token')).status, 404);
+  const pending = await orderStatus(call, ref, 'admin-test-token');
+  assert.equal((await pending.json()).status, 'pending');
+});
+
+test('a failed ticket email is logged with the reference and the error only', async () => {
+  const lines = [];
+  const original = console.error;
+  console.error = (...args) => lines.push(args.join(' '));
+  try {
+    const { call, settle } = setup({ mailer: fakeMailer({ ok: false, error: 'amount_too_low' }) });
+    const ref = await startOrder(call);
+    await webhook(call, ref);
+    await settle();
+    assert.deepEqual(lines, [`ticket_email_failed reference=${ref} error=amount_too_low`]);
+  } finally { console.error = original; }
+});
