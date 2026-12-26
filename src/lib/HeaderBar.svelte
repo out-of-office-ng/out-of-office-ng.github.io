@@ -8,7 +8,11 @@
 
 <header class="site-header">
   <div class="header-left">
-    <a class="brand" href="#top" aria-label="Out of Office, back to top">OUT OF OFFICE</a>
+    <a class="brand" href="#top" aria-label="Out of Office, back to top">
+      <!-- The logo: a piece the exact size of the bite, on its way out. -->
+      <svg class="brand-mark" viewBox="56.00 48.58 395.42 395.42" aria-hidden="true"><path class="planet" d="M262.09 135.50A158.00 158.00 0 1 0 364.50 237.91A74.00 74.00 0 0 1 262.09 135.50Z"/><circle class="ring" cx="377.42" cy="122.58" r="58.46" fill="none" stroke-width="31.08"/></svg>
+      <span class="brand-name">OUT OF OFFICE</span>
+    </a>
     <a class="status-link" href="#/about" aria-label="Away, read about Out of Office"><span class="status-dot" aria-hidden="true"></span>AWAY</a>
   </div>
   <div class="header-actions">
@@ -29,7 +33,11 @@
   .site-header { position: fixed; z-index: 50; top: max(16px, env(safe-area-inset-top)); left: 50%; transform: translateX(-50%); width: calc(100% - 32px); max-width: 966px; height: 56px; display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 0 6px 0 22px; border: 1px solid #cdc9b890; border-radius: 999px; background: rgba(250, 248, 242, .56); box-shadow: 0 8px 24px #243e3c12, inset 0 1px 0 #fff8; -webkit-backdrop-filter: blur(18px) saturate(1.12); backdrop-filter: blur(18px) saturate(1.12); }
   .header-left, .header-actions { display: flex; align-items: center; }
   .header-left { gap: 14px; min-width: 0; }
-  .brand { flex-shrink: 0; color: var(--ink); font: 700 13px/1 var(--sans); letter-spacing: .04em; text-decoration: none; }
+  .brand { flex-shrink: 0; display: inline-flex; align-items: center; gap: 9px; min-height: 44px; color: var(--ink); font: 700 13px/1 var(--sans); letter-spacing: .04em; text-decoration: none; }
+  .brand-mark { flex: none; width: 27px; height: 27px; }
+  .brand-mark .planet { fill: currentColor; }
+  .brand-mark .ring { stroke: currentColor; }
+  :global([data-theme='dark']) .brand-mark .ring { stroke: #f6f46c; }
   .status-link { display: inline-flex; align-items: center; gap: 6px; min-height: 24px; color: var(--muted); font-size: 10px; letter-spacing: .12em; text-decoration: none; }
   .status-link:hover { color: var(--ink); }
   .status-dot { width: 8px; height: 8px; border-radius: 50%; background: #df6c56; box-shadow: 0 0 0 3px #df6c5624; }
@@ -43,7 +51,9 @@
   @media (max-width: 580px) {
     .site-header { width: calc(100% - 24px); padding-left: 14px; }
     .header-left { gap: 10px; }
-    .brand { font-size: 11px; }
+    /* The mark stands for the name here; the link keeps its label for screen readers. */
+    .brand-name { display: none; }
+    .brand-mark { width: 30px; height: 30px; }
     .status-link { font-size: 9px; }
     .pass-button { padding-inline: 14px; }
   }
@@ -53,7 +63,6 @@
     .site-header { gap: 8px; }
     .header-left { gap: 6px; }
     .header-actions { gap: 0; }
-    .brand { max-width: 52px; }
     .sound-button, .header-actions :global(.theme-control) { width: 34px; }
     .pass-button { gap: 4px; padding-inline: 10px; }
     .pass-button > span { display: none; }

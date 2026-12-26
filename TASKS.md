@@ -23,6 +23,7 @@ Legend: `[ ]` not started · `[~]` in progress · `[x]` done
 
 - [x] **Click-cube easter egg** — click counter in `RotatingCube.svelte`; at 10 clicks triggers an Auto-Reply Generator modal overlay with copyable, Lagos-themed/OOO auto-reply quotes.
 - [x] **Cube idle / sleep mode** — after 5s of no pointer movement, cube dims and enters a gentle breathing scale + zZz sleep badge. Resets immediately on pointer movement or drag.
+- [x] **New logo (26 Dec 2026)** — a planet with a bite taken out, and a ring the exact size of the bite leaving it. Replaces the cube in `public/favicon.svg`; also `public/apple-touch-icon.png` and the header (`HeaderBar.svelte`).
 - [x] **OOO favicon / logo** — replaced default Vite scaffold favicon with an isometric 3D cube mark SVG featuring brand colors, heart decal, ocean wave, and OOO dots (`public/favicon.svg`).
 - [ ] **Concept 4 architectural decision** — cube as persistent cross-section progress tracker (one face solves per section visited: Escape/Community/Activities/Memories/Playlist/Tickets). Needs design decision before more sections are added. If yes, cube must persist/reappear across scroll; current one-shot-hero pattern does not support this. **Parked at user's explicit request (2026-07-17)** — do not pick up without asking first.
 - [x] **Dissolving UI layer alongside cube solve** — digital clutter UI (`ChaosLayer.svelte`) decays *simultaneously* with the cube unscrambling and notification count reaching 0.
