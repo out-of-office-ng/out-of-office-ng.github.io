@@ -8,7 +8,7 @@
   import { fetchPass } from './rsvpApi.js';
   import { startCheckout as requestPass } from './checkout.js';
   import { TIERS as SERVER_TIERS } from '../../api/paystack/tiers.js';
-  import { SALES_MODE, NEXT_EVENT } from './sales.js';
+  import { SALES_MODE, SALES_ENDED, NEXT_DATE, NEXT_EVENT } from './sales.js';
   import { ticketFromRef, firstName, directionsUrl, icsText, shareText, SHARE_URL } from './youreIn.js';
 
   const salesOpen = SALES_MODE === 'open';
@@ -182,7 +182,7 @@
       <div class="sheet-header">
         <div>
           <span class="badge">OOO 0x04 · 20 DECEMBER</span>
-          <h2 id="sheet-title" class="sheet-title">{confirmedPass && step === 3 ? 'Your pass' : salesOpen ? 'Claim Event Pass' : '0x04 status'}</h2>
+          <h2 id="sheet-title" class="sheet-title">{confirmedPass && step === 3 ? 'Your pass' : salesOpen ? 'Claim Event Pass' : SALES_ENDED ? "What's next" : '0x04 status'}</h2>
         </div>
         <button class="close-btn" on:click={resetAndClose} aria-label="Close sheet">&times;</button>
       </div>
@@ -229,6 +229,15 @@
               <p class="closed-note">Keep your reference: <strong>{returnReference}</strong></p>
               <button class="primary-btn" on:click={resetAndClose}>Close</button>
             {/if}
+          </div>
+        {:else if SALES_ENDED}
+          <div class="step-pane">
+            <p class="closed-lede">Open Canvas Movie Night ({NEXT_EVENT.code}) was on <strong>{NEXT_EVENT.day}</strong>.</p>
+            <p class="closed-note">
+              Ticket sales are closed, so there's nothing to pay today. {NEXT_DATE}
+              For anything about a ticket you bought, message @outofoffice_ng on Instagram.
+            </p>
+            <button class="primary-btn" on:click={resetAndClose}>Got it</button>
           </div>
         {:else if !salesOpen}
           <div class="step-pane">

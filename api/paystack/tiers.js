@@ -3,6 +3,9 @@
 // Prices are in kobo (NGN 1 = 100 kobo). The buyer still pays the Paystack fee on top.
 // `admits` is how many people the ticket lets in. The site shows the same names and prices.
 // Do not copy 0x03 tiers into this table.
+// SALES_END: the end of the event (9PM Lagos). From then on /pay/init refuses new orders, whatever
+// the page says (an old tab, a saved link). Orders already paid still verify. Move it for the next event.
+export const SALES_END = Date.parse('2026-12-20T21:00:00+01:00');
 export const TIERS = {
 // `pastAmountsKobo`: earlier prices of the same ticket. Never charged again, but an
 // order started at one of them (checkout open during a price change, a webhook retry)

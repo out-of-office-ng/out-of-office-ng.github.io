@@ -1,6 +1,6 @@
 <script>
   import { onDestroy } from 'svelte';
-  import { SALES_MODE } from './sales.js';
+  import { SALES_MODE, SALES_ENDED } from './sales.js';
   export let visible = false;
   export let onOpenDrawer = () => {};
 
@@ -100,7 +100,7 @@
           </div>
           <div class="detail-block">
             <span class="detail-label">BOARDING</span>
-            <div>{SALES_MODE === 'open' ? 'IMMEDIATELY' : 'DATE TBA'}</div>
+            <div>{SALES_MODE === 'open' ? 'IMMEDIATELY' : SALES_ENDED ? 'CLOSED' : 'DATE TBA'}</div>
           </div>
         </div>
 
@@ -132,8 +132,8 @@
         {:else}
           <div class="stub-header">PREVIEW · NOT AN ISSUED PASS</div>
           <div class="seat-badge">0x04 · 20 DECEMBER</div>
-          <p class="closed-copy">Not on sale yet.</p>
-          <button class="claim-btn ui-action" on:click={openPass}>0x04 status &rarr;</button>
+          <p class="closed-copy">{SALES_ENDED ? 'Ticket sales are closed.' : 'Not on sale yet.'}</p>
+          <button class="claim-btn ui-action" on:click={openPass}>{SALES_ENDED ? "What's next" : '0x04 status'} &rarr;</button>
         {/if}
       </div>
     </div>

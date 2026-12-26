@@ -3,7 +3,7 @@
 // POST /admin/resend?reference= (Authorization: Bearer ADMIN_TOKEN),
 // GET /door, POST /door/lookup, POST /door/checkin (door.js).
 // deps lets tests inject fetch, a store, a tiers table or waitUntil; production reads env.
-import { TIERS } from './tiers.js';
+import { TIERS, SALES_END } from './tiers.js';
 import { createPaystackApi } from './paystack-api.js';
 import { isValidSignature, constantTimeEqual } from './signature.js';
 import { mailTicket } from './mailer.js';
@@ -61,6 +61,7 @@ export async function handle(request, env = {}, deps = {}) {
     } catch {
       return withCors(json({ error: 'bad_json' }, 400), env);
     }
+    if (Date.now() >= (deps.salesEnd ?? SALES_END)) return withCors(json({ error: 'sales_closed' }, 409), env);
     response = await initPayment({ body, paystack, store, tiers, callbackUrl });
   } else if (url.pathname === '/pay/verify' && request.method === 'GET') {
     const reference = url.searchParams.get('reference');

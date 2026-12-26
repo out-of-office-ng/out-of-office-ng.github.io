@@ -1,5 +1,5 @@
 <script>
-  import { NEXT_EVENT } from './sales.js';
+  import { NEXT_EVENT, SALES_MODE, SALES_ENDED, NEXT_DATE } from './sales.js';
 
   export let onScrollToArchive = () => {};
   export let onOpenOooGen = () => {};
@@ -9,7 +9,11 @@
   <p class="eyebrow">OUT OF OFFICE</p>
   <h1 tabindex="-1">Make room for<br />a day off.</h1>
   <p class="description">Music, art and film with people in Lagos.<br />See where Out of Office has been.</p>
-  <p class="event-status">{NEXT_EVENT.code} <span aria-hidden="true">·</span> {NEXT_EVENT.when}<br /><span class="date-tba">{NEXT_EVENT.venueShort} · Passes are on sale</span></p>
+  {#if SALES_ENDED}
+    <p class="event-status">{NEXT_EVENT.code} was on {NEXT_EVENT.day}<br /><span class="date-tba">{NEXT_DATE}</span></p>
+  {:else}
+    <p class="event-status">{NEXT_EVENT.code} <span aria-hidden="true">·</span> {NEXT_EVENT.when}<br /><span class="date-tba">{NEXT_EVENT.venueShort}{SALES_MODE === 'open' ? ' · Passes are on sale' : ''}</span></p>
+  {/if}
   <button type="button" class="primary-button ui-action" on:click={onScrollToArchive}>See past editions</button>
 </div>
 
